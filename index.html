@@ -20,6 +20,8 @@ button:disabled{cursor:default}
 .lv{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 .blk{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 details{margin-top:12px}summary{cursor:pointer}.mini{padding:2px 8px}
+.card.goal{text-align:left}.goal p{margin:6px 0}.grow{margin-top:12px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--main);transition:width .3s}
 .card input{width:100%}
 .prow{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.prow>button:first-child{flex:1;text-align:left}.psub{color:var(--soft);font-size:.85rem}
 .pform{display:flex;gap:8px}.pform .primary{width:auto;margin:0}
@@ -68,7 +70,7 @@ const MODES={
  memory:["🃏 Memoria","Une las parejas"]
 };
 const app=document.getElementById("app");
-const fresh=()=>({final:{best:0,passed:false},level:1,xp:0,best:{},miss:{},block:0,learned:{},passed:{},tpass:0});
+const fresh=()=>({gram:{},final:{best:0,passed:false},level:1,xp:0,best:{},miss:{},block:0,learned:{},passed:{},tpass:0});
 let save=fresh();
 // perfiles: cada jugador tiene su propio progreso
 let profiles={list:[],current:null};
@@ -174,11 +176,13 @@ function menu(){
   b.append(el("b",{textContent:MODES[k][0]}),el("span",{textContent:MODES[k][1]+(best?` · Récord: ${best}`:"")}));
   g.append(b);
  }
+ if(save.level<4){const gb=btn("",()=>startGrammar(false),"mode");gb.append(el("b",{textContent:"📖 Gramática"}),el("span",{textContent:"Completa frases y aprende la regla"}));g.append(gb)}
  app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),
   el("div",{className:"top"},el("b",{textContent:"👤 "+profiles.current}),btn("🔄 Cambiar de jugador",profileScreen)),
   el("p",{className:"soft",textContent:`⭐ ${save.xp} puntos · Rango: ${save.xp<200?"Explorador":save.xp<800?"Viajero":save.xp<2000?"Aventurero":"Maestro"}`}),
+  goalCard(),
   ...(graduated()?[btn("🎓 ¡Te graduaste! Ver mi diploma",graduation,"primary")]:[]),
-  el("h2",{textContent:"1. Elige tu nivel"}),lv,...(save.level===4?blocks():[]),el("h2",{textContent:save.level===4?"3. Elige un juego":"2. Elige un juego"}),g,...examSection(),...finalSection());
+  el("h2",{textContent:"1. Elige tu nivel"}),lv,...(save.level===4?blocks():[]),el("h2",{textContent:save.level===4?"3. Elige un juego":"2. Elige un juego"}),g,...examSection(),...gramExamSection(),...finalSection());
 }
 
 function blocks(){
@@ -228,6 +232,85 @@ function endExam(){
  if(ok&&!last)app.append(btn(t?"Ir al siguiente bloque":"Ir al siguiente nivel",()=>{if(t)save.block=block+1;else save.level=level+1;store();menu()},"primary"));
  if(!ok)app.append(btn("Repetir examen",startExam,"primary"));
  app.append(btn("Volver al menú",menu,"primary"));
+}
+
+// ===== Gramática =====
+// [frase con ___, opciones, índice correcto, explicación]
+const GRAM={"1":[["I ___ a student.",["am","is","are","be"],0,"Con I se usa am: I am."],["She ___ my sister.",["am","is","are","be"],1,"Con he, she, it se usa is."],["They ___ from Bolivia.",["is","am","are","be"],2,"Con you, we, they se usa are."],["He ___ football on Sundays.",["play","plays","playing","to play"],1,"En presente simple, con he/she/it el verbo lleva -s: plays."],["We ___ TV every night.",["watches","watch","watching","watchs"],1,"Con we el verbo queda igual: watch (sin -s)."],["I have ___ umbrella.",["a","an","the","some"],1,"Se usa an antes de sonido de vocal: an umbrella."],["He is ___ engineer.",["a","an","the","some"],1,"Engineer empieza con sonido de vocal, por eso an."],["There are three ___ in the garden.",["child","childs","children","childrens"],2,"El plural irregular de child es children."],["There ___ a book on the table.",["are","is","am","be"],1,"Con un solo objeto (singular) se usa there is."],["There ___ two cats in the house.",["is","am","are","be"],2,"Con varios objetos (plural) se usa there are."],["She can ___ the piano.",["plays","play","to play","playing"],1,"Después de can va el verbo base, sin -s ni to."],["This is ___ book. (el libro de ella)",["she","her","hers","he"],1,"El posesivo antes de un sustantivo es her."],["That is ___ car. (el carro de nosotros)",["we","us","our","ours"],2,"Antes de un sustantivo se usa our."],["My birthday is ___ May.",["in","on","at","of"],0,"Con meses se usa in: in May."],["The class starts ___ 8 o'clock.",["in","on","at","to"],2,"Con horas exactas se usa at: at 8 o'clock."],["I have a meeting ___ Monday.",["in","on","at","by"],1,"Con días de la semana se usa on: on Monday."],["He ___ like coffee.",["don't","doesn't","isn't","not"],1,"Con he/she/it la negación es doesn't + verbo base."],["___ you speak English?",["Do","Does","Are","Is"],0,"Las preguntas con you/I/we/they en presente simple empiezan con Do."],["___ she live here?",["Do","Does","Is","Are"],1,"Con he/she/it las preguntas empiezan con Does."],["Look! It ___ right now.",["rains","rain","is raining","rained"],2,"Para algo que pasa ahora mismo se usa el presente continuo: is raining."],["They ___ soccer at the moment.",["play","plays","are playing","played"],2,"At the moment indica ahora: are playing."],["___ is your name?",["What","Where","Who","When"],0,"Para preguntar el nombre se usa What."],["___ do you live? In Santa Cruz.",["What","Where","Who","Why"],1,"Where pregunta por el lugar."],["I don't have ___ money.",["some","any","a","an"],1,"En frases negativas se usa any."],["There are ___ apples in the bag.",["some","any","a","an"],0,"En frases afirmativas se usa some."],["How ___ is this? It's ten dollars.",["much","many","long","old"],0,"Para precios y cosas incontables se usa How much."],["I ___ breakfast at 7.",["has","have","having","haves"],1,"Con I el verbo have no cambia."],["These ___ my shoes.",["is","am","are","be"],2,"These es plural, por eso are."],["She ___ up at six every day.",["get","gets","getting","to get"],1,"Con she el presente lleva -s: gets."],["Don't ___ late!",["be","is","are","being"],0,"En imperativo negativo se usa Don't + verbo base: Don't be."]],"2":[["I ___ to the cinema yesterday.",["go","went","gone","going"],1,"Yesterday pide pasado simple; el pasado de go es went."],["She ___ her keys last week.",["lose","lost","loses","losing"],1,"El pasado de lose es lost."],["We ___ TV when the phone rang.",["watch","watched","were watching","are watching"],2,"Una acción en progreso interrumpida por otra se expresa con pasado continuo: were watching."],["I have ___ in Lima for five years.",["live","lived","living","lives"],1,"Presente perfecto: have + participio (lived)."],["She has worked here ___ 2019.",["for","since","from","in"],1,"Since se usa con un punto de inicio (2019); for con una duración."],["He has worked here ___ three years.",["since","for","during","from"],1,"For se usa con una duración (three years)."],["I have never ___ sushi.",["eat","ate","eaten","eating"],2,"Presente perfecto: have + participio. El participio de eat es eaten."],["I think it ___ rain tomorrow.",["will","is","does","did"],0,"Para predicciones u opiniones sobre el futuro se usa will + verbo."],["We ___ visit my grandma this weekend. We bought the tickets already.",["are going to","will to","going to","goes to"],0,"Para planes ya decididos se usa be going to: are going to."],["This bag is ___ than that one. (más barato)",["cheap","cheaper","cheapest","more cheap"],1,"Con adjetivos cortos el comparativo lleva -er: cheaper."],["She is the ___ student in the class. (la más inteligente)",["smarter","smartest","most smart","more smart"],1,"El superlativo de adjetivos cortos lleva the + -est: the smartest."],["This book is ___ than the movie. (más interesante)",["more interesting","interestinger","most interesting","interesting"],0,"Con adjetivos largos el comparativo usa more: more interesting."],["You look sick. You ___ see a doctor.",["should","shouldn't","mustn't","can't"],0,"Should se usa para dar un consejo."],["You ___ park here. It's forbidden.",["mustn't","don't have to","should","can"],0,"Mustn't expresa prohibición."],["You ___ bring food. We have plenty.",["mustn't","don't have to","must","can't"],1,"Don't have to significa que no es necesario (no hay obligación)."],["If it rains, we ___ at home.",["stay","will stay","stayed","would stay"],1,"Primer condicional: If + presente, will + verbo."],["If I ___ time tomorrow, I will call you.",["have","will have","had","would have"],0,"Después de if en el primer condicional se usa presente simple, no will."],["How ___ water do you drink a day?",["many","much","few","a few"],1,"Water es incontable, por eso much."],["How ___ brothers do you have?",["much","many","little","a lot"],1,"Brothers es contable, por eso many."],["I ___ to play football when I was a child.",["use","used","uses","using"],1,"Used to + verbo expresa un hábito del pasado."],["I'm interested ___ music.",["on","at","in","of"],2,"Interested siempre va con in."],["She is afraid ___ dogs.",["from","of","with","for"],1,"Afraid siempre va con of."],["He cut ___ with a knife.",["him","himself","his","he"],1,"Cuando el sujeto y el objeto son la misma persona se usa el pronombre reflexivo: himself."],["We arrived ___ the airport at noon.",["in","on","at","to"],2,"Con arrive se usa at para lugares concretos como un aeropuerto."],["I was born ___ 1998.",["in","on","at","since"],0,"Con años se usa in."],["She didn't ___ to the party.",["went","go","goes","going"],1,"Después de didn't va el verbo base: go."],["___ you ever been to Peru?",["Did","Have","Do","Are"],1,"Para experiencias de vida se usa el presente perfecto: Have you ever been...?"],["I have already ___ my homework.",["do","did","done","doing"],2,"Presente perfecto: have + participio. El participio de do es done."],["What ___ you doing at 8 last night?",["was","were","are","did"],1,"Pasado continuo con you: were + verbo con -ing."],["I'm not tall ___ to reach it.",["enough","too","very","much"],0,"Enough va después del adjetivo: tall enough."]],"3":[["If I ___ rich, I would travel the world.",["am","were","will be","have been"],1,"Segundo condicional: If + pasado, would + verbo. Con I se usa were en inglés formal."],["If she had studied, she ___ the exam.",["would pass","would have passed","will pass","passed"],1,"Tercer condicional: If + past perfect, would have + participio."],["If I ___ you, I would apologize.",["am","were","will be","have been"],1,"Para dar consejos con el segundo condicional se usa If I were you."],["The report ___ by the manager yesterday.",["wrote","was written","is written","has written"],1,"Voz pasiva en pasado: was/were + participio."],["English ___ all over the world.",["speaks","is spoken","spoke","is speaking"],1,"Voz pasiva en presente: is/are + participio."],["The bridge ___ next year.",["will build","will be built","builds","is building"],1,"Pasiva en futuro: will be + participio."],["She asked me where ___.",["I lived","did I live","do I live","lived I"],0,"En el estilo indirecto el orden es el de una afirmación (sujeto + verbo) y el verbo retrocede en el tiempo."],["The man ___ lives next door is a doctor.",["who","which","whose","whom"],0,"Who se usa para personas que son el sujeto de la oración."],["This is the book ___ I told you about.",["who","which","whose","what"],1,"Which se usa para cosas."],["She is the woman ___ car was stolen.",["who","which","whose","that"],2,"Whose indica posesión: la mujer cuyo carro fue robado."],["I wish I ___ more time.",["have","had","would have","having"],1,"Para deseos irreales sobre el presente se usa wish + pasado simple."],["By the time we arrived, the movie ___.",["started","has started","had started","starts"],2,"Una acción anterior a otra en el pasado se expresa con el past perfect: had started."],["When I arrived, she had already ___.",["leave","left","leaving","leaves"],1,"Past perfect: had + participio. El participio de leave es left."],["I enjoy ___ to music.",["listen","to listen","listening","listened"],2,"Después de enjoy va un verbo con -ing."],["He decided ___ abroad.",["study","studying","to study","studied"],2,"Después de decide va to + verbo."],["She suggested ___ to the beach.",["to go","going","go","went"],1,"Después de suggest va un verbo con -ing."],["His car is outside, so he must ___ at home.",["be","have","been","being"],0,"Must + verbo base expresa una deducción sobre el presente."],["The streets are wet. It must ___ last night.",["rain","have rained","rained","be raining"],1,"Para deducir algo del pasado se usa must have + participio."],["I'd rather ___ at home tonight.",["stay","to stay","staying","stayed"],0,"Would rather va seguido del verbo base, sin to."],["You'd better ___ now or you'll be late.",["go","to go","going","went"],0,"Had better va seguido del verbo base, sin to."],["Not only ___ late, but he also forgot the tickets.",["was he","he was","did he","he did"],0,"Después de Not only al inicio se invierte el orden: was he."],["Neither Ana ___ Luis came to the party.",["or","nor","and","but"],1,"Neither se combina con nor."],["She's very tired; ___, she keeps working.",["however","because","so","since"],0,"However se usa para contrastar ideas: sin embargo."],["___ it was raining, we went out.",["Because","Although","So","Unless"],1,"Although introduce un contraste: aunque."],["You won't pass ___ you study.",["if","unless","when","because"],1,"Unless significa si no (a menos que): you won't pass unless you study."],["I'm looking forward ___ you.",["to see","to seeing","seeing","see"],1,"Look forward to va seguido de un verbo con -ing."],["He is used ___ early.",["to get up","to getting up","get up","getting up"],1,"Be used to va seguido de un verbo con -ing (estar acostumbrado)."],["I regret ___ you that the job is gone.",["to tell","telling","tell","told"],0,"Regret to + verbo se usa para dar una mala noticia en este momento."],["I'm tired because I ___ all day.",["work","have been working","am working","will work"],1,"Para una acción que empezó en el pasado y llega hasta ahora se usa el presente perfecto continuo."],["The teacher made us ___ the essay again.",["rewrite","to rewrite","rewriting","rewrote"],0,"Make + persona + verbo base, sin to."]]};
+const GRAMEX={n:15,pass:12};
+const fill=(it)=>it[0].replace("___",it[1][it[2]]);
+function startGrammar(exam){
+ const L=save.level;
+ game={mode:exam?"gexam":"grammar",i:0,score:0,right:0,streak:0,mistakes:[],items:shuffle(GRAM[L]).slice(0,exam?GRAMEX.n:10),level:L};
+ round();
+}
+function roundGrammar(){
+ const it=game.items[game.i],exam=game.mode==="gexam";
+ const opts=shuffle(it[1].map((t,k)=>({t,ok:k===it[2]})));
+ const card=el("div",{className:"card"},el("p",{className:"soft",textContent:"Completa la frase:"}),el("p",{className:"big",textContent:it[0]}));
+ const g=el("div",{className:"grid"});
+ opts.forEach(o=>{const b=btn(o.t,()=>{
+  [...g.children].forEach(c=>c.disabled=true);
+  if(o.ok)game.right++;else game.mistakes.push(it);
+  if(exam){game.i++;game.i<game.items.length?round():endGrammar();return}
+  if(o.ok){game.score+=10;save.xp+=10;store()}
+  [...g.children].forEach((c,n)=>{if(opts[n].ok)c.className="ok"});
+  if(!o.ok)b.className="bad";
+  const fb=el("div",{className:"card "+(o.ok?"ok":"bad")},
+   el("p",{textContent:o.ok?"¡Correcto! 🎉":"Casi. La respuesta correcta es: "+it[1][it[2]]}),
+   el("p",{className:"big",textContent:fill(it)}),
+   el("p",{textContent:"💡 "+it[3]}));
+  fb.setAttribute("role","status");
+  const next=btn("Continuar",()=>{game.i++;game.i<game.items.length?round():endGrammar()},"primary");
+  app.append(fb,btn("🔊 Oír la frase",()=>say(fill(it))),next);next.focus();
+ });g.append(b)});
+ app.replaceChildren(header(),card,g);
+}
+function endGrammar(){
+ const exam=game.mode==="gexam",L=game.level,n=game.items.length,ok=game.right>=GRAMEX.pass;
+ save.gram=save.gram||{};const rec=save.gram[L]=save.gram[L]||{best:0,passed:false};
+ let first=false;
+ if(exam){rec.best=Math.max(rec.best,game.right);if(ok){first=!rec.passed;rec.passed=true;if(first)save.xp+=60}}
+ store();
+ const msg=exam?(ok?"¡Aprobado! Entiendes la gramática de este nivel ✅":`Todavía no. Necesitas ${GRAMEX.pass} aciertos. Repasa las reglas y vuelve a intentarlo.`):`Acertaste ${game.right} de ${n}. ¡Sigue practicando!`;
+ const card=el("div",{className:"card"+(exam?(ok?" ok":" bad"):"")},el("p",{className:"big",textContent:`${game.right} / ${n}`}),el("p",{textContent:msg}));
+ if(first)card.append(el("p",{textContent:"+60 puntos 🎉"}));
+ app.replaceChildren(el("h1",{textContent:exam?"Resultado del examen de gramática":"¡Práctica terminada!"}),card);
+ if(game.mistakes.length){
+  app.append(el("h2",{textContent:"Para repasar"}));
+  game.mistakes.forEach(m=>app.append(el("p",{},el("b",{textContent:fill(m)})),el("p",{className:"soft",textContent:"💡 "+m[3]})));
+ }
+ app.append(btn(exam?(ok?"Intentar mejorar mi resultado":"Repetir el examen"):"Practicar otra vez",()=>startGrammar(exam),"primary"),btn("Volver al menú",menu,"primary"));
+}
+function gramExamSection(){
+ if(save.level===4)return [];
+ const rec=(save.gram||{})[save.level];
+ return [el("h2",{textContent:"📖 Examen de gramática"}),
+  el("p",{className:"soft",textContent:`${GRAMEX.n} preguntas del nivel ${NAMES[save.level-1]}. Necesitas ${GRAMEX.pass} aciertos.${rec&&rec.best?` Tu mejor resultado: ${rec.best}/${GRAMEX.n}${rec.passed?" ✅":""}`:""}`}),
+  btn("Hacer el examen de gramática",()=>startGrammar(true),"primary")];
+}
+// ===== Meta de palabras =====
+function bar(have,need){
+ const b=el("div",{className:"bar"},el("i"));
+ b.firstChild.style.width=Math.min(100,Math.round(have/need*100))+"%";
+ b.setAttribute("role","progressbar");b.setAttribute("aria-valuemin","0");b.setAttribute("aria-valuemax",need);b.setAttribute("aria-valuenow",Math.min(have,need));
+ return b;
+}
+function goalCard(){
+ const row=(title,have,need,total)=>el("div",{className:"grow"},
+  el("p",{},el("b",{textContent:title})),
+  el("p",{className:"soft",textContent:`Aprende al menos ${need} de ${total} palabras. Llevas ${have}${have>=need?" ✅ ¡Meta cumplida!":` · te faltan ${need-have}`}`}),
+  bar(have,need));
+ const pool=WORDS[pool400()],L=save.level;
+ const known=w=>save.learned[w[0]]?1:0;
+ const here=pool.reduce((s,w)=>s+known(w),0),needHere=Math.ceil(pool.length*.8);
+ const label=L===4?`Bloque ${save.block*50+1}–${save.block*50+50}`:`Nivel ${NAMES[L-1]}`;
+ const allHave=TOP.reduce((s,w)=>s+known(w),0),allNeed=Math.ceil(TOP.length*.8);
+ return el("div",{className:"card goal"},
+  el("b",{textContent:"🎯 Tu meta de palabras"}),
+  el("p",{className:"soft",textContent:"Una palabra cuenta como aprendida cuando la aciertas en Vocabulario o Escucha. Con el 80 % de las palabras aprobarás los exámenes con tranquilidad."}),
+  row(label,here,needHere,pool.length),
+  row("Las 400 palabras más usadas",allHave,allNeed,TOP.length));
 }
 
 // ===== Prueba final (después de graduarte) =====
@@ -318,7 +401,7 @@ function start(mode){
 
 function header(){
  return el("div",{className:"top"},btn("← Menú",menu),
-  el("span",{textContent:game.mode==="final"?`🏆 Prueba final · ${game.i+1}/${game.items.length}`:game.mode==="exam"?`📝 Examen · ${game.i+1}/${game.items.length}`:`${game.i+1}/${game.items.length} · ⭐ ${game.score} · 🔥 ${game.streak}`}));
+  el("span",{textContent:game.mode==="gexam"?`📖 Examen de gramática · ${game.i+1}/${game.items.length}`:game.mode==="grammar"?`📖 Gramática · ${game.i+1}/${game.items.length} · ⭐ ${game.score}`:game.mode==="final"?`🏆 Prueba final · ${game.i+1}/${game.items.length}`:game.mode==="exam"?`📝 Examen · ${game.i+1}/${game.items.length}`:`${game.i+1}/${game.items.length} · ⭐ ${game.score} · 🔥 ${game.streak}`}));
 }
 
 function answer(ok,item,card){
@@ -331,7 +414,7 @@ function answer(ok,item,card){
   if(ok){game.right++;delete save.miss[item[0]]}else{game.mistakes.push(item);save.miss[item[0]]=1}
   store();game.i++;game.i<game.items.length?round():endExam();return;
  }
- if(ok){game.right++;game.streak++;const p=10+Math.min(game.streak-1,5)*2;game.score+=p;save.xp+=p;delete save.miss[item[0]];if(save.level===4&&game.mode!=="build")save.learned[item[0]]=1}
+ if(ok){game.right++;game.streak++;const p=10+Math.min(game.streak-1,5)*2;game.score+=p;save.xp+=p;delete save.miss[item[0]];if(game.mode!=="build")save.learned[item[0]]=1}
  else{game.streak=0;game.mistakes.push(item);save.miss[item[0]]=1}
  store();
  const fb=el("div",{className:"card "+(ok?"ok":"bad")},
@@ -344,6 +427,7 @@ function answer(ok,item,card){
 }
 
 function round(){
+ if(game.mode==="grammar"||game.mode==="gexam")return roundGrammar();
  if(game.mode==="final")return roundFinal();
  const item=game.items[game.i];
  if(game.mode==="build"||(game.mode==="exam"&&game.types[game.i]==="build"))return build(item);
