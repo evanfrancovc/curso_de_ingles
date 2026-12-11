@@ -20,6 +20,7 @@ button:disabled{cursor:default}
 .lv{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 .blk{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 details{margin-top:12px}summary{cursor:pointer}.mini{padding:2px 8px}
+.card input{width:100%}
 .prow{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.prow>button:first-child{flex:1;text-align:left}.psub{color:var(--soft);font-size:.85rem}
 .pform{display:flex;gap:8px}.pform .primary{width:auto;margin:0}
 input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;flex:1;min-width:0}
@@ -67,7 +68,7 @@ const MODES={
  memory:["🃏 Memoria","Une las parejas"]
 };
 const app=document.getElementById("app");
-const fresh=()=>({level:1,xp:0,best:{},miss:{},block:0,learned:{},passed:{},tpass:0});
+const fresh=()=>({final:{best:0,passed:false},level:1,xp:0,best:{},miss:{},block:0,learned:{},passed:{},tpass:0});
 let save=fresh();
 // perfiles: cada jugador tiene su propio progreso
 let profiles={list:[],current:null};
@@ -154,6 +155,7 @@ function graduation(){
    el("h1",{textContent:"¡Te graduaste! Felicidades 🎉"}),
    el("p",{textContent:"Aprobaste los 3 niveles y los 8 bloques de las 400 palabras más usadas del inglés."}),
    el("p",{className:"soft",textContent:`Graduado el ${save.gradDate} · ⭐ ${save.xp} puntos`})),
+  btn("🏆 Hacer la prueba final",startFinal,"primary"),
   btn("Volver al menú",menu,"primary"));
 }
 
@@ -176,7 +178,7 @@ function menu(){
   el("div",{className:"top"},el("b",{textContent:"👤 "+profiles.current}),btn("🔄 Cambiar de jugador",profileScreen)),
   el("p",{className:"soft",textContent:`⭐ ${save.xp} puntos · Rango: ${save.xp<200?"Explorador":save.xp<800?"Viajero":save.xp<2000?"Aventurero":"Maestro"}`}),
   ...(graduated()?[btn("🎓 ¡Te graduaste! Ver mi diploma",graduation,"primary")]:[]),
-  el("h2",{textContent:"1. Elige tu nivel"}),lv,...(save.level===4?blocks():[]),el("h2",{textContent:save.level===4?"3. Elige un juego":"2. Elige un juego"}),g,...examSection());
+  el("h2",{textContent:"1. Elige tu nivel"}),lv,...(save.level===4?blocks():[]),el("h2",{textContent:save.level===4?"3. Elige un juego":"2. Elige un juego"}),g,...examSection(),...finalSection());
 }
 
 function blocks(){
@@ -228,6 +230,79 @@ function endExam(){
  app.append(btn("Volver al menú",menu,"primary"));
 }
 
+// ===== Prueba final (después de graduarte) =====
+const FIN={total:32,pass:26};
+const ALLW=(()=>{const seen=new Set(),out=[];[TOP,WORDS[1],WORDS[2],WORDS[3]].forEach(l=>l.forEach(w=>{const k=w[0].toLowerCase();if(!seen.has(k)){seen.add(k);out.push(w)}}));return out})();
+const norm=s=>s.toLowerCase().trim().replace(/\s+/g," ").replace(/^to /,"");
+const toks=es=>es.toLowerCase().split("/").map(s=>s.replace(/\(.*?\)/g,"").trim());
+function typedPool(){
+ // solo palabras con una única respuesta posible en inglés
+ return ALLW.filter(w=>{
+  const k=w[1].toLowerCase();
+  if(/[\/(]/.test(w[1])||w[0].length<=2)return false;
+  return !ALLW.some(v=>v!==w&&toks(v[1]).some(t=>t===k||t.startsWith(k+" ")));
+ });
+}
+function confetti(){
+ const c=el("div",{className:"conf","aria-hidden":"true"});
+ for(let i=0;i<40;i++){const s=el("span");s.style.cssText=`left:${Math.random()*100}%;background:hsl(${Math.random()*360} 80% 60%);animation-delay:${Math.random()*3}s;animation-duration:${3+Math.random()*3}s`;c.append(s)}
+ return c;
+}
+function finalSection(){
+ if(!graduated())return [el("h2",{textContent:"🏆 Prueba final"}),el("p",{className:"soft",textContent:"🔒 Se desbloquea cuando te gradúes. Son 32 preguntas con todo lo que aprendiste, para saber si de verdad lo aprendiste."})];
+ const fin=save.final||{};
+ return [el("h2",{textContent:"🏆 Prueba final"}),
+  el("p",{className:"soft",textContent:`32 preguntas mezcladas de todo el curso: elegir, escribir y ordenar frases. Necesitas ${FIN.pass} aciertos.${fin.best?` Tu mejor resultado: ${fin.best}/${FIN.total}${fin.passed?" ✅":""}`:""}`}),
+  btn("Hacer la prueba final",startFinal,"primary")];
+}
+function startFinal(){
+ const pick=(a,n)=>shuffle(a).slice(0,n);
+ const tp=pick(typedPool(),8);
+ const rest=ALLW.filter(w=>!tp.includes(w));
+ const ch=pick(rest,16);
+ const ph=pick([].concat(PHRASES[1],PHRASES[2],PHRASES[3]),8);
+ const mix=shuffle([...ch.map(w=>({w,type:"choice"})),...tp.map(w=>({w,type:"typed"})),...ph.map(w=>({w,type:"build"}))]);
+ game={mode:"final",i:0,score:0,right:0,streak:0,mistakes:[],items:mix.map(x=>x.w),types:mix.map(x=>x.type),by:{choice:[0,0],typed:[0,0],build:[0,0]}};
+ round();
+}
+function roundFinal(){
+ const item=game.items[game.i],type=game.types[game.i];
+ if(type==="build")return build(item);
+ if(type==="typed")return typed(item);
+ const side=game.i%2;
+ const card=el("div",{className:"card"},el("p",{className:"soft",textContent:side?"¿Cómo se dice en inglés?":"¿Qué significa en español?"}),el("p",{className:"big",textContent:item[1-side]}));
+ const used=new Set([item[side]]);const opts=[item];
+ shuffle(ALLW).forEach(o=>{if(opts.length<4&&!used.has(o[side])&&o!==item){used.add(o[side]);opts.push(o)}});
+ const g=el("div",{className:"grid"});
+ shuffle(opts).forEach(o=>g.append(btn(o[side],()=>{[...g.children].forEach(c=>c.disabled=true);answer(o===item,item)})));
+ app.replaceChildren(header(),card,g);
+}
+function typed(item){
+ const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"none",spellcheck:false,placeholder:"Escríbelo en inglés"});
+ inp.setAttribute("aria-label","Respuesta en inglés");
+ const go=()=>{inp.disabled=true;answer(norm(inp.value)===norm(item[0]),item)};
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&inp.value.trim())go()});
+ const ok=btn("Comprobar",()=>{if(inp.value.trim())go()},"primary");
+ app.replaceChildren(header(),el("div",{className:"card"},el("p",{className:"soft",textContent:"Escribe esta palabra en inglés:"}),el("p",{className:"big",textContent:item[1]})),inp,ok);
+ inp.focus();
+}
+function endFinal(){
+ const ok=game.right>=FIN.pass,first=!save.final.passed;
+ const prev=save.final.best||0;
+ save.final.best=Math.max(prev,game.right);
+ if(ok){save.final.passed=true;if(first)save.xp+=200}
+ store();
+ const n=game.right;
+ const msg=ok?(n>=29?"¡Excelente! Dominas las palabras y frases más usadas del inglés 🏆":"¡Lo lograste! Aprendiste lo esencial del inglés ✅"):"Todavía te falta un poco. Repasa lo que fallaste y vuelve a intentarlo.";
+ const names={choice:"Elegir",typed:"Escribir",build:"Ordenar frases"};
+ const card=el("div",{className:"card "+(ok?"ok":"bad")},el("p",{className:"big",textContent:`${n} / ${FIN.total}`}),el("p",{textContent:msg}),
+  ...Object.keys(names).map(k=>el("p",{className:"soft",textContent:`${names[k]}: ${game.by[k][0]} de ${game.by[k][1]}`})));
+ if(ok&&first)card.append(el("p",{textContent:"+200 puntos 🎉"}));
+ app.replaceChildren(...(ok?[confetti()]:[]),el("h1",{textContent:"Resultado de la prueba final"}),card);
+ if(game.mistakes.length)app.append(el("h2",{textContent:"Para repasar"}),...game.mistakes.map(m=>el("p",{textContent:`${m[0]} = ${m[1]}`})));
+ app.append(btn(ok?"Intentar mejorar mi resultado":"Repetir la prueba",startFinal,"primary"),btn("Volver al menú",menu,"primary"));
+}
+
 function start(mode){
  const L=pool400();
  game={mode,i:0,score:0,right:0,streak:0,mistakes:[]};
@@ -243,10 +318,15 @@ function start(mode){
 
 function header(){
  return el("div",{className:"top"},btn("← Menú",menu),
-  el("span",{textContent:game.mode==="exam"?`📝 Examen · ${game.i+1}/${game.items.length}`:`${game.i+1}/${game.items.length} · ⭐ ${game.score} · 🔥 ${game.streak}`}));
+  el("span",{textContent:game.mode==="final"?`🏆 Prueba final · ${game.i+1}/${game.items.length}`:game.mode==="exam"?`📝 Examen · ${game.i+1}/${game.items.length}`:`${game.i+1}/${game.items.length} · ⭐ ${game.score} · 🔥 ${game.streak}`}));
 }
 
 function answer(ok,item,card){
+ if(game.mode==="final"){
+  const t=game.types[game.i];game.by[t][1]++;
+  if(ok){game.right++;game.by[t][0]++;delete save.miss[item[0]]}else{game.mistakes.push(item);save.miss[item[0]]=1}
+  store();game.i++;game.i<game.items.length?round():endFinal();return;
+ }
  if(game.mode==="exam"){
   if(ok){game.right++;delete save.miss[item[0]]}else{game.mistakes.push(item);save.miss[item[0]]=1}
   store();game.i++;game.i<game.items.length?round():endExam();return;
@@ -264,6 +344,7 @@ function answer(ok,item,card){
 }
 
 function round(){
+ if(game.mode==="final")return roundFinal();
  const item=game.items[game.i];
  if(game.mode==="build"||(game.mode==="exam"&&game.types[game.i]==="build"))return build(item);
  const listen=game.mode==="listen";
@@ -300,7 +381,7 @@ function build(item){
  const check=btn("Comprobar",()=>{
   const ok=picked.map(t=>t.w).join(" ")===item[0];
   app.querySelectorAll(".words button").forEach(b=>b.disabled=true);
-  check.remove();if(game.mode!=="exam")say(item[0]);answer(ok,item);
+  check.remove();if(game.mode!=="exam"&&game.mode!=="final")say(item[0]);answer(ok,item);
  },"primary");
  function draw(){
   slot.replaceChildren(...picked.map(t=>btn(t.w,()=>{picked.splice(picked.indexOf(t),1);draw()})));
