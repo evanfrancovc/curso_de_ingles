@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aventura en Inglés</title>
+<style>
+:root{--bg:#f3f1ff;--card:#fff;--ink:#1f1b3a;--soft:#6a6688;--line:#dcd8f2;--main:#5b45e0;--ok:#157f4a;--okbg:#dcf6e7;--bad:#b3261e;--badbg:#fde4e2}
+@media(prefers-color-scheme:dark){:root{--bg:#15132a;--card:#221f3d;--ink:#f0eeff;--soft:#aaa5cc;--line:#3a3562;--main:#8f7cff;--ok:#6ee7a5;--okbg:#14402a;--bad:#ff9f98;--badbg:#4a1f1d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:20px 14px 40px}
+main{max-width:560px;margin:auto}
+h1{font-size:1.8rem;margin:0 0 4px}h2{font-size:1.1rem;margin:22px 0 8px}
+p{margin:4px 0}.soft{color:var(--soft)}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--main)}
+button:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+button:disabled{cursor:default}
+.grid{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.lv{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+.blk{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+details{margin-top:12px}summary{cursor:pointer}.mini{padding:2px 8px}
+.prow{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.prow>button:first-child{flex:1;text-align:left}.psub{color:var(--soft);font-size:.85rem}
+.pform{display:flex;gap:8px}.pform .primary{width:auto;margin:0}
+input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;flex:1;min-width:0}
+.grad{border:3px solid var(--main)}
+.conf span{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear infinite;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.conf{display:none}}
+.sel{background:var(--main);border-color:var(--main);color:#fff}
+.mode{text-align:left}.mode b{display:block}.mode span{font-size:.85rem;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:12px 0;text-align:center}
+.big{font-size:1.8rem;font-weight:700;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top button{padding:6px 12px}
+.ok,.ok:disabled{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.bad,.bad:disabled{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.words{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:52px;margin:10px 0}
+.words button{padding:8px 12px}
+#slot{border-bottom:2px dashed var(--line);padding-bottom:10px}
+.mem{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mem button{min-height:76px;padding:6px;overflow-wrap:anywhere}
+.primary{background:var(--main);border-color:var(--main);color:#fff;width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const parse=s=>s.split("|").map(x=>x.split("="));
+const WORDS={
+ 1:parse("dog=perro|cat=gato|house=casa|water=agua|book=libro|apple=manzana|bread=pan|milk=leche|chair=silla|table=mesa|door=puerta|window=ventana|sun=sol|moon=luna|red=rojo|blue=azul|green=verde|mother=madre|father=padre|friend=amigo|school=escuela|car=carro|hand=mano|head=cabeza|fish=pescado / pez|bird=pájaro|tree=árbol|night=noche"),
+ 2:parse("breakfast=desayuno|kitchen=cocina|weather=clima|journey=viaje|ticket=boleto|neighbor=vecino|library=biblioteca|to buy=comprar|to sell=vender|to borrow=pedir prestado|to lend=prestar|busy=ocupado|cheap=barato|expensive=caro|early=temprano|late=tarde|healthy=saludable|meeting=reunión|salary=sueldo|luggage=equipaje|bridge=puente|to forget=olvidar|to remember=recordar|dangerous=peligroso"),
+ 3:parse("achievement=logro|awareness=conciencia|to overcome=superar|reliable=confiable|thorough=minucioso|deadline=fecha límite|eventually=con el tiempo|actually=en realidad|to attend=asistir|to assist=ayudar|library card=carné de biblioteca|sensible=sensato|sensitive=sensible (emotivo)|to realize=darse cuenta|success=éxito|to withdraw=retirar|nevertheless=sin embargo|outcome=resultado|to improve=mejorar|likely=probable|to afford=poder pagar|shortage=escasez")
+};
+// 400 palabras más frecuentes, en orden (fuente: wordfreq)
+const TOP=[["the","el / la / los / las"],["to","a / hacia"],["and","y"],["of","de"],["a","un / una"],["in","en (dentro de)"],["I","yo"],["is","es / está"],["for","para"],["that","eso / que"],["you","tú / usted"],["it","ello / eso (cosa)"],["on","sobre / encima de"],["with","con"],["this","este / esto"],["was","era / estaba (yo, él)"],["be","ser / estar"],["as","como (en calidad de)"],["are","son / están"],["have","tener"],["at","en (un punto) / a (una hora)"],["he","él"],["not","no (negación)"],["by","por (hecho por)"],["but","pero"],["from","desde / de (origen)"],["my","mi"],["or","o"],["we","nosotros"],["an","un / una (antes de vocal)"],["your","tu / su (de usted)"],["all","todo / todos"],["so","así que / tan"],["his","su (de él)"],["they","ellos / ellas"],["me","me / a mí"],["if","si (condición)"],["one","uno"],["can","poder (puedo)"],["will","auxiliar de futuro (-ré)"],["just","solo / justo"],["like","gustar / como (parecido a)"],["about","acerca de"],["up","hacia arriba"],["out","hacia afuera"],["what","qué / lo que"],["has","tiene / ha"],["when","cuando"],["more","más"],["do","hacer (acción) / auxiliar"],["no","no (respuesta)"],["were","eran / estaban"],["who","quién"],["had","tenía / había"],["their","su (de ellos)"],["there","allí / hay"],["her","su (de ella) / a ella"],["which","cuál"],["time","tiempo / vez"],["get","conseguir / obtener"],["been","sido / estado"],["would","auxiliar condicional (-ría)"],["she","ella"],["new","nuevo"],["people","gente / personas"],["how","cómo"],["some","algunos / algo de"],["also","además / también (formal)"],["them","a ellos / les"],["now","ahora"],["other","otro"],["its","su (de una cosa o animal)"],["our","nuestro"],["than","que (en comparaciones)"],["good","bueno"],["only","solamente / único"],["after","después de"],["first","primero"],["him","a él / le"],["into","hacia dentro de"],["know","saber / conocer"],["see","ver"],["two","dos"],["make","hacer (fabricar)"],["over","por encima de / terminado"],["think","pensar / creer"],["any","cualquier / ningún"],["then","entonces / luego"],["could","podía / podría"],["back","atrás / espalda"],["these","estos"],["us","nos / a nosotros"],["want","querer"],["because","porque"],["go","ir"],["well","bien / pozo"],["said","dijo"],["way","camino / manera"],["most","la mayoría"],["much","mucho (incontable)"],["very","muy"],["where","dónde"],["even","incluso / par"],["should","debería"],["may","puede que / mayo"],["here","aquí"],["need","necesitar"],["really","realmente"],["did","hizo / auxiliar de pasado"],["right","correcto / derecha"],["work","trabajar / trabajo"],["year","año"],["years","años"],["being","siendo / ser (criatura)"],["day","día"],["too","demasiado / también"],["going","yendo"],["before","antes"],["off","apagado / fuera de"],["why","por qué"],["made","hecho (fabricado)"],["still","todavía / quieto"],["take","tomar / llevar"],["got","consiguió / obtuvo"],["many","muchos"],["never","nunca"],["those","esos / aquellos"],["life","vida"],["say","decir"],["world","mundo"],["down","abajo"],["great","genial / gran"],["through","a través de"],["last","último / durar"],["while","mientras"],["best","el mejor"],["such","tal / semejante"],["love","amor / amar"],["man","hombre"],["home","hogar"],["long","largo"],["look","mirar"],["something","algo"],["use","usar"],["same","mismo"],["used","usado"],["both","ambos"],["every","cada (todos sin excepción)"],["am","soy / estoy"],["come","venir"],["part","parte"],["state","estado"],["three","tres"],["around","alrededor"],["between","entre"],["always","siempre"],["better","mejor (comparativo)"],["find","encontrar"],["help","ayudar / ayuda"],["high","alto (elevado)"],["little","pequeño / poco"],["old","viejo"],["since","desde (un momento) / ya que"],["another","otro más"],["does","hace (él, ella)"],["own","propio / poseer"],["things","cosas"],["under","debajo de"],["during","durante"],["game","juego / partido"],["thing","cosa"],["give","dar"],["house","casa"],["place","lugar"],["school","escuela"],["again","otra vez"],["next","siguiente / próximo"],["each","cada uno"],["mr","señor"],["without","sin"],["against","contra"],["end","fin / terminar"],["found","encontrado"],["must","deber (obligación)"],["show","mostrar / espectáculo"],["big","grande"],["feel","sentir"],["sure","seguro (convencido)"],["team","equipo"],["ever","alguna vez"],["family","familia"],["keep","mantener / guardar"],["might","podría (posibilidad)"],["please","por favor"],["put","poner"],["money","dinero"],["free","libre / gratis"],["second","segundo"],["someone","alguien"],["away","lejos (a distancia)"],["left","izquierda / se fue"],["number","número"],["city","ciudad"],["days","días"],["lot","montón / mucho"],["name","nombre"],["night","noche"],["play","jugar / obra de teatro"],["until","hasta (un momento)"],["company","compañía / empresa"],["doing","haciendo (acción)"],["few","pocos"],["let","dejar / permitir"],["real","real / verdadero"],["called","llamado"],["different","diferente"],["having","teniendo"],["set","conjunto / fijar"],["thought","pensamiento / pensó"],["done","terminado"],["however","sin embargo"],["getting","consiguiendo"],["God","dios"],["government","gobierno"],["group","grupo"],["looking","mirando"],["public","público"],["top","cima / parte superior"],["women","mujeres"],["business","negocio"],["care","cuidado / cuidar"],["start","empezar"],["system","sistema"],["times","veces"],["week","semana"],["already","ya"],["anything","cualquier cosa"],["case","caso"],["nothing","nada"],["person","persona"],["today","hoy"],["change","cambiar / cambio"],["enough","suficiente"],["everything","todo (cada cosa)"],["full","lleno"],["live","vivir / en vivo"],["making","fabricando"],["point","punto / señalar"],["read","leer"],["told","contó / dijo a alguien"],["yet","aún (en negativas)"],["bad","malo"],["four","cuatro"],["hard","duro / difícil"],["mean","significar"],["once","una vez"],["support","apoyar / apoyo"],["tell","contar / decir a alguien"],["including","incluyendo"],["music","música"],["power","poder / energía"],["seen","visto"],["states","estados"],["stop","detener / parar"],["water","agua"],["based","basado"],["believe","creer"],["call","llamar"],["head","cabeza / jefe"],["men","hombres"],["national","nacional"],["small","pequeño (de tamaño)"],["took","tomó / llevó"],["white","blanco"],["came","vino (de venir)"],["far","lejos"],["job","empleo"],["side","lado"],["though","aunque"],["try","intentar"],["went","fue (de ir)"],["yes","sí"],["actually","en realidad"],["American","estadounidense"],["later","más tarde"],["less","menos"],["line","línea / fila"],["order","orden / pedir"],["party","fiesta / partido político"],["run","correr / dirigir"],["says","dice"],["service","servicio"],["country","país / campo"],["open","abrir / abierto"],["season","temporada / estación"],["thank","agradecer"],["children","niños"],["everyone","todo el mundo"],["general","general"],["trying","intentando"],["united","unido"],["using","usando"],["area","área / zona"],["black","negro"],["following","siguiente (a continuación)"],["law","ley"],["makes","hace (fabrica)"],["together","juntos"],["war","guerra"],["whole","entero"],["car","carro / auto"],["face","cara / rostro"],["five","cinco"],["kind","amable / tipo (clase)"],["maybe","quizás"],["per","por (cada unidad)"],["president","presidente"],["story","historia (relato)"],["working","trabajando"],["course","curso"],["games","juegos"],["health","salud"],["hope","esperanza / tener esperanza"],["important","importante"],["least","el menos / lo mínimo"],["means","significa / medios"],["news","noticias"],["within","dentro de (un plazo)"],["able","capaz"],["book","libro"],["early","temprano"],["friends","amigos"],["information","información"],["local","local"],["oh","oh / ah"],["post","publicar / publicación"],["thanks","gracias"],["video","video"],["young","joven"],["ago","hace (tiempo atrás)"],["others","otros / los demás"],["social","social"],["talk","hablar / charla"],["court","corte / tribunal"],["fact","hecho (dato real)"],["given","dado"],["guys","chicos"],["half","mitad"],["hand","mano"],["level","nivel"],["mind","mente"],["often","a menudo"],["single","soltero / uno solo"],["become","convertirse en"],["body","cuerpo"],["coming","viniendo"],["control","control"],["death","muerte"],["food","comida"],["guy","tipo / chico"],["hours","horas"],["office","oficina"],["pay","pagar"],["problem","problema"],["south","sur"],["true","verdadero / cierto"],["almost","casi"],["history","historia (del pasado)"],["known","conocido"],["large","extenso / grande en cantidad"],["lost","perdido"],["research","investigación"],["room","habitación"],["several","varios"],["started","empezó"],["taking","tomando"],["university","universidad"],["win","ganar"],["wrong","equivocado"],["along","a lo largo de"],["anyone","cualquier persona"],["else","más / otro (alguien más)"],["girl","niña / chica"],["matter","asunto / importar"],["pretty","bonito / bastante"],["remember","recordar"],["air","aire"],["bit","un poco / pedacito"],["friend","amigo"],["hit","golpear"],["needs","necesita"],["nice","agradable"],["playing","jugando"],["probably","probablemente"],["saying","diciendo"],["understand","entender"],["yeah","sí (informal)"],["class","clase"],["close","cerrar / cerca"],["comes","viene"]];
+for(let b=0;b<8;b++)WORDS["t"+b]=TOP.slice(b*50,b*50+50);
+const PHRASES={
+ 1:parse("I am happy=Estoy feliz|She has a dog=Ella tiene un perro|We drink water=Nosotros bebemos agua|This is my house=Esta es mi casa|The cat is black=El gato es negro|I like apples=Me gustan las manzanas|He is my friend=Él es mi amigo|Where is the book=¿Dónde está el libro?|They are at school=Ellos están en la escuela|What is your name=¿Cómo te llamas?"),
+ 2:parse("I have never been to London=Nunca he estado en Londres|She was cooking when I arrived=Ella estaba cocinando cuando llegué|Can you help me with this=¿Puedes ayudarme con esto?|We are going to travel tomorrow=Vamos a viajar mañana|He does not work on Sundays=Él no trabaja los domingos|How much does this cost=¿Cuánto cuesta esto?|I used to play football=Yo solía jugar fútbol|There are many people here=Hay mucha gente aquí"),
+ 3:parse("If I had known I would have called=Si lo hubiera sabido, habría llamado|I am looking forward to seeing you=Tengo muchas ganas de verte|She has been working here since May=Ella trabaja aquí desde mayo|You should have told me earlier=Debiste decírmelo antes|The report must be finished by Friday=El informe debe estar terminado para el viernes|I would rather stay at home=Preferiría quedarme en casa|By next year I will have graduated=Para el próximo año me habré graduado")
+};
+const MODES={
+ vocab:["📚 Vocabulario","Elige la traducción correcta"],
+ listen:["🎧 Escucha","Oye la palabra y reconócela"],
+ build:["🧩 Frases","Ordena las palabras"],
+ memory:["🃏 Memoria","Une las parejas"]
+};
+const app=document.getElementById("app");
+const fresh=()=>({level:1,xp:0,best:{},miss:{},block:0,learned:{},passed:{},tpass:0});
+let save=fresh();
+// perfiles: cada jugador tiene su propio progreso
+let profiles={list:[],current:null};
+const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+profiles=Object.assign(profiles,rd("aventura-en-perfiles")||{});
+if(!profiles.list.length){const old=rd("aventura-en");if(old){profiles={list:["Jugador 1"],current:null};wr("aventura-en:Jugador 1",old)}}
+const store=()=>{if(profiles.current)wr("aventura-en:"+profiles.current,save);wr("aventura-en-perfiles",profiles)};
+function loadProfile(name){profiles.current=name;save=Object.assign(fresh(),rd("aventura-en:"+name)||{});wr("aventura-en-perfiles",profiles);menu()}
+function addProfile(raw){
+ const name=raw.trim().replace(/\s+/g," ").slice(0,20);
+ if(!name)return"Escribe un nombre.";
+ if(profiles.list.some(n=>n.toLowerCase()===name.toLowerCase()))return"Ese nombre ya existe.";
+ profiles.list.push(name);loadProfile(name);return"";
+}
+function renameProfile(old,raw){
+ const name=raw.trim().replace(/\s+/g," ").slice(0,20);
+ if(!name)return"Escribe un nombre.";
+ if(name===old)return"";
+ if(profiles.list.some(n=>n!==old&&n.toLowerCase()===name.toLowerCase()))return"Ese nombre ya existe.";
+ const data=rd("aventura-en:"+old)||(profiles.current===old?save:fresh());
+ wr("aventura-en:"+name,data);
+ try{localStorage.removeItem("aventura-en:"+old)}catch(e){}
+ profiles.list=profiles.list.map(n=>n===old?name:n);
+ if(profiles.current===old)profiles.current=name;
+ wr("aventura-en-perfiles",profiles);return"";
+}
+function profileScreen(){
+ game=null;
+ const kids=[el("h1",{textContent:"¿Quién juega?"}),el("p",{className:"soft",textContent:profiles.list.length?"Elige tu jugador. Cada uno guarda su propio progreso.":"Escribe tu nombre para empezar. Tu hermano o hermana podrá crear el suyo después."})];
+ const list=el("div",{className:"plist"});
+ profiles.list.forEach(n=>{
+  const d=rd("aventura-en:"+n)||{};
+  const row=el("div",{className:"prow"});
+  const go=btn("",()=>loadProfile(n),n===profiles.current?"sel":"");
+  go.append(el("b",{textContent:"👤 "+n}),el("span",{className:"psub",textContent:` ⭐ ${d.xp||0} puntos`}));
+  const del=btn("🗑",()=>{
+   row.replaceChildren(el("span",{textContent:`¿Borrar a ${n} y todo su progreso?`}),
+    btn("Sí, borrar",()=>{profiles.list=profiles.list.filter(x=>x!==n);try{localStorage.removeItem("aventura-en:"+n)}catch(e){}if(profiles.current===n){profiles.current=null;save=fresh()}wr("aventura-en-perfiles",profiles);profileScreen()},"bad"),
+    btn("Cancelar",profileScreen));
+  },"mini");
+  del.setAttribute("aria-label","Borrar a "+n);
+  const ed=btn("✏️",()=>{
+   const inp=el("input",{type:"text",maxLength:20,value:n});inp.setAttribute("aria-label","Nuevo nombre para "+n);
+   const err=el("p",{className:"soft"});err.setAttribute("role","status");
+   const ok=()=>{const m=renameProfile(n,inp.value);m?err.textContent=m:profileScreen()};
+   inp.addEventListener("keydown",e=>{if(e.key==="Enter")ok();if(e.key==="Escape")profileScreen()});
+   row.replaceChildren(inp,btn("Guardar",ok,"sel"),btn("Cancelar",profileScreen),err);
+   inp.focus();inp.select();
+  },"mini");
+  ed.setAttribute("aria-label","Cambiar el nombre de "+n);
+  row.append(go,ed,del);list.append(row);
+ });
+ const inp=el("input",{type:"text",maxLength:20,placeholder:"Nombre del nuevo jugador"});
+ inp.setAttribute("aria-label","Nombre del nuevo jugador");
+ const msg=el("p",{className:"soft"});msg.setAttribute("role","status");
+ const add=()=>{msg.textContent=addProfile(inp.value)};
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter")add()});
+ const form=el("div",{className:"pform"},inp,btn("➕ Crear",add,"primary"));
+ app.replaceChildren(...kids,list,el("h2",{textContent:"Nuevo jugador"}),form,msg);
+ if(!profiles.list.length)inp.focus();
+}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const canSpeak="speechSynthesis" in window;
+function say(t,rate){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=rate||.9;speechSynthesis.speak(u)}catch(e){}}
+function el(tag,props,...kids){const n=Object.assign(document.createElement(tag),props||{});n.append(...kids);return n}
+const btn=(text,onclick,cls)=>el("button",{type:"button",textContent:text,onclick,className:cls||""});
+let game;
+
+const pool400=()=>save.level===4?'t'+save.block:save.level;
+
+const NAMES=["Básico","Intermedio","Avanzado"];
+const levelOpen=n=>n===1||n===4||!!save.passed[n-1];
+const blockOpen=b=>b<=save.tpass;
+const graduated=()=>[1,2,3].every(n=>save.passed[n])&&save.tpass>=8;
+
+function graduation(){
+ try{if(!save.gradDate){save.gradDate=new Date().toLocaleDateString("es");store()}}catch(e){}
+ const conf=el("div",{className:"conf","aria-hidden":"true"});
+ for(let i=0;i<40;i++){const s=el("span");s.style.cssText=`left:${Math.random()*100}%;background:hsl(${Math.random()*360} 80% 60%);animation-delay:${Math.random()*3}s;animation-duration:${3+Math.random()*3}s`;conf.append(s)}
+ app.replaceChildren(conf,
+  el("div",{className:"card grad"},
+   el("p",{className:"big",textContent:"🎓"}),
+   el("h1",{textContent:"¡Te graduaste! Felicidades 🎉"}),
+   el("p",{textContent:"Aprobaste los 3 niveles y los 8 bloques de las 400 palabras más usadas del inglés."}),
+   el("p",{className:"soft",textContent:`Graduado el ${save.gradDate} · ⭐ ${save.xp} puntos`})),
+  btn("Volver al menú",menu,"primary"));
+}
+
+function menu(){
+ game=null;
+ if(!levelOpen(save.level))save.level=1;
+ if(!blockOpen(save.block))save.block=0;
+ const lv=el("div",{className:"lv"});
+ ["Básico","Intermedio","Avanzado","Top 400"].forEach((n,i)=>{const open=levelOpen(i+1);
+  const b=btn((open?"":"🔒 ")+n+(save.passed[i+1]?" ✅":""),()=>{save.level=i+1;store();menu()},save.level===i+1?"sel":"");b.disabled=!open;b.setAttribute("aria-pressed",save.level===i+1);lv.append(b)});
+ const g=el("div",{className:"grid"});
+ for(const k in MODES){
+  if(save.level===4&&k==="build")continue;
+  const best=save.best[k+pool400()];
+  const b=btn("",()=>start(k),"mode");
+  b.append(el("b",{textContent:MODES[k][0]}),el("span",{textContent:MODES[k][1]+(best?` · Récord: ${best}`:"")}));
+  g.append(b);
+ }
+ app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),
+  el("div",{className:"top"},el("b",{textContent:"👤 "+profiles.current}),btn("🔄 Cambiar de jugador",profileScreen)),
+  el("p",{className:"soft",textContent:`⭐ ${save.xp} puntos · Rango: ${save.xp<200?"Explorador":save.xp<800?"Viajero":save.xp<2000?"Aventurero":"Maestro"}`}),
+  ...(graduated()?[btn("🎓 ¡Te graduaste! Ver mi diploma",graduation,"primary")]:[]),
+  el("h2",{textContent:"1. Elige tu nivel"}),lv,...(save.level===4?blocks():[]),el("h2",{textContent:save.level===4?"3. Elige un juego":"2. Elige un juego"}),g,...examSection());
+}
+
+function blocks(){
+ const g=el("div",{className:"blk"});
+ for(let b=0;b<8;b++){
+  const known=WORDS["t"+b].filter(w=>save.learned[w[0]]).length;
+  const x=btn(`${blockOpen(b)?(b<save.tpass?"✅ ":""):"🔒 "}${b*50+1}–${b*50+50} · ${known}/50`,()=>{save.block=b;store();menu()},save.block===b?"sel":"");
+  x.setAttribute("aria-pressed",save.block===b);x.disabled=!blockOpen(b);g.append(x);
+ }
+ const total=TOP.filter(w=>save.learned[w[0]]).length;
+ const list=el("details",{},el("summary",{textContent:"Ver las 50 palabras de este bloque"}),
+  ...WORDS["t"+save.block].map(w=>el("p",{},btn("🔊",()=>say(w[0]),"mini")," ",el("b",{textContent:w[0]})," = "+w[1])));
+ return [el("h2",{textContent:"2. Elige un bloque"}),el("p",{className:"soft",textContent:`Has acertado ${total} de 400 palabras`}),g,list];
+}
+
+function examSection(){
+ const t=save.level===4;
+ const done=t?save.block<save.tpass:save.passed[save.level];
+ const what=t?`del bloque ${save.block*50+1}–${save.block*50+50}`:`del nivel ${NAMES[save.level-1]}`;
+ const next=t?(save.block<7?"el siguiente bloque":""):(save.level<3?"el nivel "+NAMES[save.level]:"");
+ return [el("h2",{textContent:"📝 Examen"}),
+  el("p",{className:"soft",textContent:`20 preguntas. Necesitas 16 aciertos para aprobar${done?" (ya lo aprobaste ✅)":next?" y desbloquear "+next:""}.`}),
+  btn("Hacer el examen "+what,startExam,"primary")];
+}
+
+function startExam(){
+ const pool=WORDS[pool400()];
+ const nPhrases=save.level===4?0:4;
+ const items=shuffle(pool).slice(0,20-nPhrases).map(w=>({w,type:"vocab"}))
+  .concat(nPhrases?shuffle(PHRASES[save.level]).slice(0,nPhrases).map(w=>({w,type:"build"})):[]);
+ game={mode:"exam",i:0,score:0,right:0,streak:0,mistakes:[],items:items.map(x=>x.w),types:items.map(x=>x.type)};
+ round();
+}
+
+function endExam(){
+ const was=graduated();
+ const total=game.items.length,ok=game.right>=16,t=save.level===4,level=save.level,block=save.block;
+ if(ok){if(t)save.tpass=Math.max(save.tpass,block+1);else save.passed[level]=true;save.xp+=100}
+ store();
+ const last=t?block===7:level===3;
+ if(ok&&!was&&graduated()){graduation();return}
+ const card=el("div",{className:"card "+(ok?"ok":"bad")},
+  el("p",{className:"big",textContent:`${game.right} / ${total}`}),
+  el("p",{textContent:ok?(last?"¡Aprobado! Completaste todo este recorrido 🏆":"¡Aprobado! Desbloqueaste lo siguiente 🎉 (+100 puntos)"):"Todavía no. Necesitas 16 aciertos. Repasa y vuelve a intentarlo."}));
+ app.replaceChildren(el("h1",{textContent:"Resultado del examen"}),card);
+ if(game.mistakes.length)app.append(el("h2",{textContent:"Para repasar"}),...game.mistakes.map(m=>el("p",{textContent:`${m[0]} = ${m[1]}`})));
+ if(ok&&!last)app.append(btn(t?"Ir al siguiente bloque":"Ir al siguiente nivel",()=>{if(t)save.block=block+1;else save.level=level+1;store();menu()},"primary"));
+ if(!ok)app.append(btn("Repetir examen",startExam,"primary"));
+ app.append(btn("Volver al menú",menu,"primary"));
+}
+
+function start(mode){
+ const L=pool400();
+ game={mode,i:0,score:0,right:0,streak:0,mistakes:[]};
+ if(mode==="memory")return memory();
+ const pool=mode==="build"?PHRASES[L]:WORDS[L];
+ // las que fallaste antes salen primero
+ const failed=shuffle(pool.filter(w=>save.miss[w[0]])).slice(0,3);
+ const others=shuffle(pool.filter(w=>!failed.includes(w)));
+ const rest=others.filter(w=>!save.learned[w[0]]).concat(others.filter(w=>save.learned[w[0]]));
+ game.items=shuffle(failed.concat(rest).slice(0,mode==="build"?6:10));
+ round();
+}
+
+function header(){
+ return el("div",{className:"top"},btn("← Menú",menu),
+  el("span",{textContent:game.mode==="exam"?`📝 Examen · ${game.i+1}/${game.items.length}`:`${game.i+1}/${game.items.length} · ⭐ ${game.score} · 🔥 ${game.streak}`}));
+}
+
+function answer(ok,item,card){
+ if(game.mode==="exam"){
+  if(ok){game.right++;delete save.miss[item[0]]}else{game.mistakes.push(item);save.miss[item[0]]=1}
+  store();game.i++;game.i<game.items.length?round():endExam();return;
+ }
+ if(ok){game.right++;game.streak++;const p=10+Math.min(game.streak-1,5)*2;game.score+=p;save.xp+=p;delete save.miss[item[0]];if(save.level===4&&game.mode!=="build")save.learned[item[0]]=1}
+ else{game.streak=0;game.mistakes.push(item);save.miss[item[0]]=1}
+ store();
+ const fb=el("div",{className:"card "+(ok?"ok":"bad")},
+  el("p",{textContent:ok?"¡Correcto! 🎉":"Casi. La respuesta es:"}),
+  el("p",{textContent:`${item[0]} = ${item[1]}`}));
+ fb.setAttribute("role","status");
+ const next=btn("Continuar",()=>{game.i++;game.i<game.items.length?round():end()},"primary");
+ app.append(fb,btn("🔊 Oír en inglés",()=>say(item[0])),next);
+ next.focus();
+}
+
+function round(){
+ const item=game.items[game.i];
+ if(game.mode==="build"||(game.mode==="exam"&&game.types[game.i]==="build"))return build(item);
+ const listen=game.mode==="listen";
+ const toEnglish=!listen&&Math.random()<.5;
+ const side=toEnglish?0:1;
+ const card=el("div",{className:"card"});
+ if(listen){
+  card.append(el("p",{textContent:"¿Qué significa lo que escuchas?"}),btn("🔊 Escuchar",()=>say(item[0])),btn("🐢 Lento",()=>say(item[0],.5)));
+  const hint=btn("No oigo nada: ver palabra",()=>{hint.textContent=item[0];hint.disabled=true});
+  card.append(el("p",{},hint));
+ }else{
+  card.append(el("p",{className:"soft",textContent:toEnglish?"¿Cómo se dice en inglés?":"¿Qué significa en español?"}),el("p",{className:"big",textContent:item[1-side]}));
+ }
+ const exam=game.mode==="exam";
+ const opts=shuffle([item,...shuffle(WORDS[pool400()].filter(w=>w!==item)).slice(0,3)]);
+ const g=el("div",{className:"grid"});
+ opts.forEach(o=>{const b=btn(o[side],()=>{
+  if(exam)return answer(o===item,item);
+  [...g.children].forEach((c,n)=>{c.disabled=true;if(opts[n]===item)c.className="ok"});
+  if(o!==item)b.className="bad";
+  if(!listen)say(item[0]);
+  answer(o===item,item);
+ });g.append(b)});
+ app.replaceChildren(header(),card,g);
+ if(listen)say(item[0]);
+}
+
+function build(item){
+ const target=item[0].split(" ");
+ let tiles=shuffle(target.map((w,id)=>({w,id})));
+ if(tiles.map(t=>t.w).join(" ")===item[0])tiles.reverse();
+ const picked=[];
+ const slot=el("div",{className:"words",id:"slot"}),bank=el("div",{className:"words"});
+ const check=btn("Comprobar",()=>{
+  const ok=picked.map(t=>t.w).join(" ")===item[0];
+  app.querySelectorAll(".words button").forEach(b=>b.disabled=true);
+  check.remove();if(game.mode!=="exam")say(item[0]);answer(ok,item);
+ },"primary");
+ function draw(){
+  slot.replaceChildren(...picked.map(t=>btn(t.w,()=>{picked.splice(picked.indexOf(t),1);draw()})));
+  bank.replaceChildren(...tiles.filter(t=>!picked.includes(t)).map(t=>btn(t.w,()=>{picked.push(t);draw()})));
+  check.disabled=picked.length!==target.length;
+ }
+ draw();
+ app.replaceChildren(header(),el("div",{className:"card"},el("p",{className:"soft",textContent:"Escribe en inglés tocando las palabras en orden:"}),el("p",{className:"big",textContent:item[1]})),slot,bank,check);
+}
+
+function memory(){
+ const pairs=shuffle(WORDS[pool400()]).slice(0,6);
+ const cards=shuffle(pairs.flatMap((p,i)=>[{t:p[0],i,en:true},{t:p[1],i}]));
+ let open=[],found=0,tries=0,busy=false;
+ const me=game;
+ const info=el("span",{textContent:"Intentos: 0"});
+ const g=el("div",{className:"mem"});
+ cards.forEach(c=>{const b=btn("?",()=>{
+  if(busy||b.disabled||open.some(o=>o.b===b))return;
+  b.textContent=c.t;b.className="sel";if(c.en)say(c.t);
+  open.push({c,b});
+  if(open.length<2)return;
+  tries++;info.textContent="Intentos: "+tries;
+  const [x,y]=open;
+  if(x.c.i===y.c.i){
+   [x.b,y.b].forEach(n=>{n.className="ok";n.disabled=true});open=[];
+   if(++found===pairs.length){
+    me.score=Math.max(30,120-(tries-6)*8);save.xp+=me.score;store();
+    setTimeout(()=>{if(game===me)end(`Encontraste las 6 parejas en ${tries} intentos.`)},900);
+   }
+  }else{busy=true;setTimeout(()=>{[x.b,y.b].forEach(n=>{n.textContent="?";n.className=""});open=[];busy=false},1100)}
+ });b.setAttribute("aria-live","polite");g.append(b)});
+ app.replaceChildren(el("div",{className:"top"},btn("← Menú",menu),info),el("p",{className:"soft",textContent:"Une cada palabra en inglés con su significado."}),g);
+}
+
+function end(msg){
+ const key=game.mode+pool400();
+ const record=game.score>(save.best[key]||0);
+ if(record)save.best[key]=game.score;
+ store();
+ const card=el("div",{className:"card"},
+  el("p",{className:"big",textContent:`⭐ ${game.score} puntos`}),
+  el("p",{textContent:msg||`Acertaste ${game.right} de ${game.items.length}.`}));
+ if(record)card.append(el("p",{textContent:"🏆 ¡Nuevo récord!"}));
+ app.replaceChildren(el("h1",{textContent:"¡Ronda terminada!"}),card);
+ if(game.mistakes.length){
+  app.append(el("h2",{textContent:"Para repasar"}),...game.mistakes.map(m=>el("p",{textContent:`${m[0]} = ${m[1]}`})));
+ }
+ const mode=game.mode;
+ app.append(btn("Jugar otra vez",()=>start(mode),"primary"),btn("Volver al menú",menu,"primary"));
+}
+profiles.current&&profiles.list.includes(profiles.current)?loadProfile(profiles.current):profileScreen();
+</script>
+</body>
+</html>
