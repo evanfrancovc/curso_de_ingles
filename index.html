@@ -20,6 +20,7 @@ button:disabled{cursor:default}
 .lv{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 .blk{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 details{margin-top:12px}summary{cursor:pointer}.mini{padding:2px 8px}
+.study-es{color:var(--main)}
 .card.goal{text-align:left}.goal p{margin:6px 0}.grow{margin-top:12px}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--main);transition:width .3s}
 .card input{width:100%}
@@ -176,6 +177,7 @@ function menu(){
   b.append(el("b",{textContent:MODES[k][0]}),el("span",{textContent:MODES[k][1]+(best?` · Récord: ${best}`:"")}));
   g.append(b);
  }
+ {const sb=btn("",startStudy,"mode");sb.append(el("b",{textContent:"🧠 Estudio"}),el("span",{textContent:"Memoriza 10 segundos y responde"}));g.append(sb)}
  if(save.level<4){const gb=btn("",()=>startGrammar(false),"mode");gb.append(el("b",{textContent:"📖 Gramática"}),el("span",{textContent:"Completa frases y aprende la regla"}));g.append(gb)}
  app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),
   el("div",{className:"top"},el("b",{textContent:"👤 "+profiles.current}),btn("🔄 Cambiar de jugador",profileScreen)),
@@ -232,6 +234,88 @@ function endExam(){
  if(ok&&!last)app.append(btn(t?"Ir al siguiente bloque":"Ir al siguiente nivel",()=>{if(t)save.block=block+1;else save.level=level+1;store();menu()},"primary"));
  if(!ok)app.append(btn("Repetir examen",startExam,"primary"));
  app.append(btn("Volver al menú",menu,"primary"));
+}
+
+// ===== Estudio: memoriza 10 s y responde =====
+const STUDY={size:5,secs:10};
+function studyTop(label){return el("div",{className:"top"},btn("← Menú",menu),el("span",{textContent:label}))}
+function startStudy(){
+ const pool=WORDS[pool400()];
+ const failed=shuffle(pool.filter(w=>save.miss[w[0]]));
+ const fresh_=shuffle(pool.filter(w=>!save.miss[w[0]]&&!save.learned[w[0]]));
+ const known=shuffle(pool.filter(w=>save.learned[w[0]]&&!save.miss[w[0]]));
+ const items=failed.concat(fresh_,known).slice(0,STUDY.size);
+ game={mode:"study",i:0,score:0,right:0,streak:0,mistakes:[],items,pool};
+ studyWord();
+}
+function studyWord(){
+ const me=game,item=me.items[me.i];
+ let left=STUDY.secs;
+ const bar_=el("div",{className:"bar"},el("i"));
+ bar_.firstChild.style.cssText="width:100%;transition:width 1s linear";
+ const txt=el("p",{className:"soft",textContent:`El significado se oculta en ${left} s`});
+ const card=el("div",{className:"card"},
+  el("p",{className:"soft",textContent:"Memoriza esta palabra"}),
+  el("p",{className:"big",textContent:item[0]}),
+  el("p",{className:"big study-es",textContent:item[1]}),
+  btn("🔊 Oír",()=>say(item[0])),bar_,txt);
+ let t;
+ const ask=()=>{clearInterval(t);if(game===me)studyAsk()};
+ app.replaceChildren(studyTop(`🧠 Memoriza ${me.i+1}/${me.items.length}`),card,btn("Ya la memoricé, preguntar ahora",ask,"primary"));
+ say(item[0]);
+ requestAnimationFrame(()=>{bar_.firstChild.style.width="90%"});
+ t=setInterval(()=>{
+  if(game!==me){clearInterval(t);return}
+  left--;txt.textContent=`El significado se oculta en ${left} s`;
+  bar_.firstChild.style.width=Math.max(0,left/STUDY.secs*100)+"%";
+  if(left<=0)ask();
+ },1000);
+}
+function studyQuestion(item,side,label,done){
+ const me=game;
+ const card=el("div",{className:"card"},el("p",{className:"soft",textContent:side?"¿Qué significa en español?":"¿Cómo se dice en inglés?"}),el("p",{className:"big",textContent:item[1-side]}));
+ const used=new Set([item[side]]),opts=[item];
+ shuffle(me.pool).forEach(o=>{if(opts.length<4&&!used.has(o[side])&&o!==item){used.add(o[side]);opts.push(o)}});
+ const g=el("div",{className:"grid"}),list=shuffle(opts);
+ list.forEach(o=>{const b=btn(o[side],()=>{
+  [...g.children].forEach((c,n)=>{c.disabled=true;if(list[n]===item)c.className="ok"});
+  const ok=o===item;if(!ok)b.className="bad";
+  const fb=el("div",{className:"card "+(ok?"ok":"bad")},el("p",{textContent:ok?"¡Correcto! 🎉":"Casi. La respuesta es:"}),el("p",{textContent:`${item[0]} = ${item[1]}`}));
+  fb.setAttribute("role","status");
+  const next=btn("Continuar",()=>{if(game===me)done(ok)},"primary");
+  app.append(fb,btn("🔊 Oír en inglés",()=>say(item[0])),next);next.focus();
+ });g.append(b)});
+ app.replaceChildren(studyTop(label),card,g);
+}
+function studyAsk(){
+ const me=game,item=me.items[me.i];
+ studyQuestion(item,1,`🧠 ¿La recuerdas? ${me.i+1}/${me.items.length}`,ok=>{
+  if(ok){me.score+=5;save.xp+=5;store()}
+  me.i++;me.i<me.items.length?studyWord():studyReview();
+ });
+}
+function studyReview(){
+ const me=game;me.rev=shuffle(me.items);me.j=0;studyRev();
+}
+function studyRev(){
+ const me=game;
+ if(me.j>=me.rev.length)return studyEnd();
+ const item=me.rev[me.j];
+ studyQuestion(item,Math.random()<.5?1:0,`🧠 Repaso ${me.j+1}/${me.rev.length}`,ok=>{
+  if(ok){me.right++;me.score+=10;save.xp+=10;save.learned[item[0]]=1;delete save.miss[item[0]]}
+  else{me.mistakes.push(item);save.miss[item[0]]=1}
+  store();me.j++;studyRev();
+ });
+}
+function studyEnd(){
+ const me=game,n=me.rev.length;
+ const card=el("div",{className:"card"+(me.right===n?" ok":"")},
+  el("p",{className:"big",textContent:`${me.right} / ${n}`}),
+  el("p",{textContent:me.right===n?"¡Te las aprendiste todas! 🎉":"Repasa las que fallaste y vuelve a estudiarlas."}),
+  el("p",{className:"soft",textContent:`⭐ +${me.score} puntos · las que acertaste cuentan para tu meta de palabras`}));
+ app.replaceChildren(el("h1",{textContent:"¡Estudio terminado!"}),card);
+ if(me.mistakes.length)app.append(el("h2",{textContent:"Para repasar"}),...me.mistakes.map(m=>el("p",{textContent:`${m[0]} = ${m[1]}`})));
+ app.append(btn(`Estudiar ${STUDY.size} palabras más`,startStudy,"primary"),btn("Volver al menú",menu,"primary"));
 }
 
 // ===== Gramática =====
