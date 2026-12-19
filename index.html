@@ -233,6 +233,27 @@ function renameProfile(old,raw){
  if(profiles.current===old)profiles.current=name;
  wr("aventura-en-perfiles",profiles);return"";
 }
+function exportScreen(n){
+ const d=rd("aventura-en:"+n)||{};
+ const code=btoa(unescape(encodeURIComponent(JSON.stringify({v:1,n:n,s:d}))));
+ const ta=el("textarea",{readOnly:true,value:code,rows:7});ta.style.cssText="width:100%;box-sizing:border-box;font-size:12px";ta.setAttribute("aria-label","Código de avance de "+n);
+ const msg=el("p",{className:"soft"});msg.setAttribute("role","status");
+ const copy=()=>{ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(code).then(()=>msg.textContent="✅ ¡Copiado!",()=>msg.textContent="Toca el cuadro, selecciona todo y copia.");return}msg.textContent=ok?"✅ ¡Copiado!":"Toca el cuadro, selecciona todo y copia."};
+ app.replaceChildren(el("h1",{textContent:"📤 Avance de "+n}),el("p",{className:"soft",textContent:`Este código guarda tus ⭐ ${d.xp||0} puntos y todo tu avance. Cópialo y pégalo en la página nueva, en la opción "Pegar avance viejo".`}),ta,btn("📋 Copiar código",copy,"primary"),msg,btn("← Volver",profileScreen));
+}
+function importCodeScreen(){
+ const ta=el("textarea",{rows:7,placeholder:"Pega aquí el código"});ta.style.cssText="width:100%;box-sizing:border-box;font-size:12px";ta.setAttribute("aria-label","Código de avance");
+ const msg=el("p",{className:"soft"});msg.setAttribute("role","status");
+ let warned=false;
+ const go=()=>{
+  let o;try{o=JSON.parse(decodeURIComponent(escape(atob(ta.value.replace(/\s+/g,"")))))}catch(e){o=null}
+  if(!o||o.v!==1||!o.s||typeof o.s!=="object"){msg.textContent="Ese código no sirve. Cópialo completo, sin cortar nada.";return}
+  const cur=(save&&save.xp)||0,nuevo=o.s.xp||0;
+  if(cur>nuevo&&!warned){warned=true;msg.textContent=`⚠️ Tu cuenta ya tiene ${cur} puntos y el código trae ${nuevo}. Si importas, se reemplaza. Toca otra vez para confirmar.`;return}
+  save=Object.assign(fresh(),o.s);store();menu();
+ };
+ app.replaceChildren(el("h1",{textContent:"📥 Pegar avance viejo"}),el("p",{className:"soft",textContent:"Pega el código que copiaste de la página vieja. Se guardará en tu cuenta."}),ta,btn("Importar a mi cuenta",go,"primary"),msg,btn("← Volver",()=>menu()));
+}
 function profileScreen(){
  game=null;
  const kids=[el("h1",{textContent:"¿Quién juega?"}),el("p",{className:"soft",textContent:profiles.list.length?"Elige tu jugador. Cada uno guarda su propio progreso.":"Escribe tu nombre para empezar. Tu hermano o hermana podrá crear el suyo después."})];
@@ -257,7 +278,8 @@ function profileScreen(){
    inp.focus();inp.select();
   },"mini");
   ed.setAttribute("aria-label","Cambiar el nombre de "+n);
-  row.append(go,ed,del);list.append(row);
+  const ex=btn("📤",()=>exportScreen(n),"mini");ex.setAttribute("aria-label","Copiar el avance de "+n);
+  row.append(go,ex,ed,del);list.append(row);
  });
  const inp=el("input",{type:"text",maxLength:20,placeholder:"Nombre del nuevo jugador"});
  inp.setAttribute("aria-label","Nombre del nuevo jugador");
@@ -315,6 +337,7 @@ function menu(){
  if(save.level<4){const gb=btn("",()=>startGrammar(false),"mode");gb.append(el("b",{textContent:"📖 Gramática"}),el("span",{textContent:"Completa frases y aprende la regla"}));g.append(gb)}
  app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),
   playerBar(),
+  ...(cloud?[btn("📥 Pegar avance viejo",importCodeScreen,"mini")]:[]),
   el("p",{className:"soft",textContent:`⭐ ${save.xp} puntos · Rango: ${save.xp<200?"Explorador":save.xp<800?"Viajero":save.xp<2000?"Aventurero":"Maestro"}`}),
   goalCard(),
   ...(graduated()?[btn("🎓 ¡Te graduaste! Ver mi diploma",graduation,"primary")]:[]),
