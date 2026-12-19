@@ -20,6 +20,7 @@ button:disabled{cursor:default}
 .lv{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 .blk{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 details{margin-top:12px}summary{cursor:pointer}.mini{padding:2px 8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.authform{display:grid;gap:10px}.authform input[type=checkbox]{width:auto}.plist button{display:block;width:100%;text-align:left;margin:6px 0}
 .study-es{color:var(--main)}
 .card.goal{text-align:left}.goal p{margin:6px 0}.grow{margin-top:12px}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--main);transition:width .3s}
@@ -49,6 +50,7 @@ input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(
 </head>
 <body>
 <main id="app"></main>
+<script src="supabase.js"></script>
 <script>
 const parse=s=>s.split("|").map(x=>x.split("="));
 const WORDS={
@@ -79,14 +81,146 @@ const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){ret
 const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 profiles=Object.assign(profiles,rd("aventura-en-perfiles")||{});
 if(!profiles.list.length){const old=rd("aventura-en");if(old){profiles={list:["Jugador 1"],current:null};wr("aventura-en:Jugador 1",old)}}
-const store=()=>{if(profiles.current)wr("aventura-en:"+profiles.current,save);wr("aventura-en-perfiles",profiles)};
-function loadProfile(name){profiles.current=name;save=Object.assign(fresh(),rd("aventura-en:"+name)||{});wr("aventura-en-perfiles",profiles);menu()}
+const store=()=>{if(cloud){wr("aventura-en:nube:"+cloud.id,save);cloudSave()}else{if(profiles.current)wr("aventura-en:"+profiles.current,save);wr("aventura-en-perfiles",profiles)}};
+function loadProfile(name){cloud=null;wr("aventura-en:modo","local");profiles.current=name;save=Object.assign(fresh(),rd("aventura-en:"+name)||{});wr("aventura-en-perfiles",profiles);menu()}
 function addProfile(raw){
  const name=raw.trim().replace(/\s+/g," ").slice(0,20);
  if(!name)return"Escribe un nombre.";
  if(profiles.list.some(n=>n.toLowerCase()===name.toLowerCase()))return"Ese nombre ya existe.";
  profiles.list.push(name);loadProfile(name);return"";
 }
+// ===== Cuentas en la nube (Supabase) =====
+// La dirección y la clave "publicable" son PÚBLICAS a propósito: lo que protege
+// los datos son las reglas (RLS) que pusimos dentro de la base de datos.
+const SUPA={url:"https://oizeqtqtycwjdfsuqzom.supabase.co",key:"sb_publishable_xFpOggjuQgqyo9Zgh63Nnw_ZYV11I-s"};
+let sb=null;
+try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){sb=null}
+var cloud=null,cloudMsg="",cloudTimer=null;
+const setCloudMsg=m=>{cloudMsg=m;const s=document.getElementById("cloudstatus");if(s)s.textContent=m};
+function cloudSave(){if(!cloud)return;clearTimeout(cloudTimer);setCloudMsg("☁️ Guardando…");cloudTimer=setTimeout(cloudFlush,1500)}
+async function cloudFlush(){
+ clearTimeout(cloudTimer);
+ if(!sb||!cloud)return true;
+ try{
+  const {error}=await sb.from("progress").upsert({user_id:cloud.id,data:JSON.parse(JSON.stringify(save)),updated_at:new Date().toISOString()});
+  if(error)throw error;
+  setCloudMsg("☁️ Guardado en tu cuenta");return true;
+ }catch(e){setCloudMsg("⚠️ Sin conexión. Reintentando…");cloudTimer=setTimeout(cloudFlush,15000);return false}
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&cloud)cloudFlush()});
+const AUTH_ERR={
+ invalid_credentials:"Correo o contraseña incorrectos.",
+ email_not_confirmed:"Todavía no confirmaste tu correo. Revisa tu bandeja de entrada (y la carpeta de spam).",
+ user_already_exists:"Ese correo ya tiene una cuenta. Prueba en «Entrar».",
+ weak_password:"La contraseña es muy débil. Usa al menos 8 caracteres.",
+ over_email_send_rate_limit:"Se enviaron demasiados correos. Espera un rato y vuelve a intentar.",
+ over_request_rate_limit:"Demasiados intentos. Espera un momento.",
+ email_address_invalid:"Ese correo no parece válido.",
+ signup_disabled:"El registro está desactivado por ahora.",
+ validation_failed:"Revisa los datos que escribiste."
+};
+function authMsg(e){
+ const code=(e&&e.code)||"",m=String((e&&e.message)||"");
+ if(AUTH_ERR[code])return AUTH_ERR[code];
+ if(/not authorized/i.test(m))return"El correo gratis de Supabase solo escribe a los dueños del proyecto. Hay que configurar un servicio de correo (SMTP) o desactivar la confirmación.";
+ if(/fetch|network|failed/i.test(m))return"No hay conexión con internet.";
+ return"No se pudo completar ("+(code||m||"error")+").";
+}
+function playerBar(){
+ if(cloud){
+  const s=el("span",{className:"psub",id:"cloudstatus",textContent:cloudMsg});s.setAttribute("aria-live","polite");
+  return el("div",{className:"top"},el("div",{},el("b",{textContent:"👤 "+cloud.nickname}),el("br"),s),btn("🚪 Salir",logout));
+ }
+ return el("div",{className:"top"},el("b",{textContent:"👤 "+profiles.current+" (sin cuenta)"}),btn("🔄 Cambiar de jugador",profileScreen));
+}
+function authScreen(msg,mode){
+ game=null;cloud=null;
+ const up=mode==="up";
+ const mk=(props,label)=>{const i=el("input",props);i.setAttribute("aria-label",label);return i};
+ const nick=mk({type:"text",maxLength:20,autocomplete:"nickname",placeholder:"Tu apodo (2 a 20 letras)"},"Apodo");
+ const email=mk({type:"email",autocomplete:"email",placeholder:"Tu correo"},"Correo");
+ const pass=mk({type:"password",autocomplete:up?"new-password":"current-password",placeholder:up?"Contraseña (mínimo 8)":"Contraseña"},"Contraseña");
+ const status=el("p",{className:"soft",textContent:msg||""});status.setAttribute("role","status");
+ const show=el("input",{type:"checkbox",id:"showpass"});show.addEventListener("change",()=>{pass.type=show.checked?"text":"password"});
+ const go=btn(up?"Crear mi cuenta":"Entrar",submit,"primary");
+ async function submit(){
+  if(!sb){status.textContent="No se pudo cargar el servidor de cuentas. Puedes jugar sin cuenta.";return}
+  const em=email.value.trim(),pw=pass.value,nk=nick.value.trim().replace(/\s+/g," ");
+  if(up&&(nk.length<2||nk.length>20)){status.textContent="El apodo debe tener entre 2 y 20 letras.";return}
+  if(!/^\S+@\S+\.\S+$/.test(em)){status.textContent="Escribe un correo válido.";return}
+  if(pw.length<8){status.textContent="La contraseña debe tener al menos 8 caracteres.";return}
+  go.disabled=true;status.textContent=up?"Creando tu cuenta…":"Entrando…";
+  try{if(up)await signUp(em,pw,nk,status);else await signIn(em,pw)}
+  catch(e){status.textContent=authMsg(e)}
+  go.disabled=false;
+ }
+ [nick,email,pass].forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")submit()}));
+ const tabs=el("div",{className:"tabs"},btn("Entrar",()=>authScreen("","in"),up?"":"sel"),btn("Crear cuenta",()=>authScreen("","up"),up?"sel":""));
+ const form=el("div",{className:"authform"},...(up?[nick]:[]),email,pass,el("label",{className:"soft"},show," Mostrar contraseña"),go,status);
+ app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),
+  el("p",{className:"soft",textContent:sb?"Entra con tu cuenta para guardar tu progreso en internet y seguirlo desde cualquier dispositivo.":"No se pudo cargar el servidor de cuentas, pero puedes jugar sin cuenta."}),
+  ...(sb?[tabs,form]:[]),
+  el("h2",{textContent:"¿Sin cuenta?"}),
+  btn("Jugar sin cuenta (solo en este dispositivo)",()=>profileScreen()));
+}
+async function signUp(email,pass,nick,status){
+ const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{nickname:nick},emailRedirectTo:location.origin+location.pathname}});
+ if(error)throw error;
+ if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){status.textContent=AUTH_ERR.user_already_exists;return}
+ if(data.session){await enterCloud(data.session.user);return}
+ status.textContent="📧 Te enviamos un correo a "+email+". Ábrelo y toca el enlace para confirmar. Después vuelve aquí y entra.";
+}
+async function signIn(email,pass){
+ const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+ if(error)throw error;
+ await enterCloud(data.user);
+}
+async function enterCloud(user){
+ app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),el("p",{className:"soft",textContent:"☁️ Cargando tu progreso…"}));
+ try{
+  let nick=String((user.user_metadata&&user.user_metadata.nickname)||String(user.email||"Jugador").split("@")[0]).slice(0,20).padEnd(2,"_");
+  const r1=await sb.from("profiles").select("nickname").eq("id",user.id).maybeSingle();
+  if(r1.error)throw r1.error;
+  if(r1.data)nick=r1.data.nickname;
+  else{
+   const base=nick;let tries=0;
+   for(;;){
+    const {error}=await sb.from("profiles").insert({id:user.id,nickname:nick});
+    if(!error)break;
+    if(error.code==="23505"&&tries<5){tries++;nick=base.slice(0,17)+Math.floor(100+Math.random()*900);continue}
+    throw error;
+   }
+  }
+  const r2=await sb.from("progress").select("data").eq("user_id",user.id).maybeSingle();
+  if(r2.error)throw r2.error;
+  cloud={id:user.id,nickname:nick};wr("aventura-en:modo","nube");
+  const has=r2.data&&r2.data.data&&Object.keys(r2.data.data).length>0;
+  const cache=rd("aventura-en:nube:"+user.id);
+  if(has){save=Object.assign(fresh(),r2.data.data);setCloudMsg("☁️ Guardado en tu cuenta");menu()}
+  else if(cache&&Object.keys(cache).length){save=Object.assign(fresh(),cache);store();menu()}
+  else if(profiles.list.length)importScreen();
+  else{save=fresh();store();menu()}
+ }catch(e){cloud=null;authScreen(authMsg(e),"in")}
+}
+function importScreen(){
+ const list=el("div",{className:"plist"});
+ profiles.list.forEach(n=>{
+  const d=rd("aventura-en:"+n)||{};
+  const b=btn("",()=>{save=Object.assign(fresh(),d);store();menu()});
+  b.append(el("b",{textContent:"📥 "+n}),el("span",{className:"psub",textContent:` ⭐ ${d.xp||0} puntos`}));
+  list.append(b);
+ });
+ app.replaceChildren(el("h1",{textContent:"¡Cuenta lista! 🎉"}),
+  el("p",{className:"soft",textContent:"Encontramos jugadores guardados solo en este dispositivo. ¿Quieres pasar el progreso de uno de ellos a tu cuenta?"}),
+  list,btn("Empezar de cero",()=>{save=fresh();store();menu()},"primary"));
+}
+async function logout(){
+ if(!(await cloudFlush())){setCloudMsg("⚠️ No pude guardar tu progreso. Revisa tu internet y vuelve a intentar salir.");return}
+ try{await sb.auth.signOut()}catch(e){}
+ cloud=null;save=fresh();setCloudMsg("");try{localStorage.removeItem("aventura-en:modo")}catch(e){}
+ authScreen();
+}
+
 function renameProfile(old,raw){
  const name=raw.trim().replace(/\s+/g," ").slice(0,20);
  if(!name)return"Escribe un nombre.";
@@ -131,7 +265,7 @@ function profileScreen(){
  const add=()=>{msg.textContent=addProfile(inp.value)};
  inp.addEventListener("keydown",e=>{if(e.key==="Enter")add()});
  const form=el("div",{className:"pform"},inp,btn("➕ Crear",add,"primary"));
- app.replaceChildren(...kids,list,el("h2",{textContent:"Nuevo jugador"}),form,msg);
+ app.replaceChildren(...kids,list,el("h2",{textContent:"Nuevo jugador"}),form,msg,...(sb?[el("h2",{textContent:"¿Tienes cuenta?"}),btn("☁️ Entrar con mi cuenta",()=>authScreen(),"primary")]:[]));
  if(!profiles.list.length)inp.focus();
 }
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -180,7 +314,7 @@ function menu(){
  {const sb=btn("",startStudy,"mode");sb.append(el("b",{textContent:"🧠 Estudio"}),el("span",{textContent:"Memoriza 10 segundos y responde"}));g.append(sb)}
  if(save.level<4){const gb=btn("",()=>startGrammar(false),"mode");gb.append(el("b",{textContent:"📖 Gramática"}),el("span",{textContent:"Completa frases y aprende la regla"}));g.append(gb)}
  app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),
-  el("div",{className:"top"},el("b",{textContent:"👤 "+profiles.current}),btn("🔄 Cambiar de jugador",profileScreen)),
+  playerBar(),
   el("p",{className:"soft",textContent:`⭐ ${save.xp} puntos · Rango: ${save.xp<200?"Explorador":save.xp<800?"Viajero":save.xp<2000?"Aventurero":"Maestro"}`}),
   goalCard(),
   ...(graduated()?[btn("🎓 ¡Te graduaste! Ver mi diploma",graduation,"primary")]:[]),
@@ -601,7 +735,15 @@ function end(msg){
  const mode=game.mode;
  app.append(btn("Jugar otra vez",()=>start(mode),"primary"),btn("Volver al menú",menu,"primary"));
 }
-profiles.current&&profiles.list.includes(profiles.current)?loadProfile(profiles.current):profileScreen();
+(async()=>{
+ if(sb){
+  try{const {data}=await sb.auth.getSession();if(data&&data.session){await enterCloud(data.session.user);return}}catch(e){}
+  const modo=rd("aventura-en:modo");
+  if(modo==="local"&&profiles.current&&profiles.list.includes(profiles.current))return loadProfile(profiles.current);
+  return authScreen();
+ }
+ profiles.current&&profiles.list.includes(profiles.current)?loadProfile(profiles.current):authScreen();
+})();
 </script>
 </body>
 </html>
