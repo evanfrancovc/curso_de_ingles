@@ -25,3 +25,9 @@ Eliges tu curso (o lo toma de tu cuenta) y la página dice por dónde empezar. L
 ## Palabra "aprendida"
 
 Una palabra está aprendida cuando llega a la caja 3 del repaso. Antes bastaba acertarla una vez; esas palabras siguen guardadas como "acertadas".
+
+## Lecciones
+
+Cada uno de los 35 temas tiene su lección: explicación, cuadro, palabras con audio, ejemplos, errores comunes, pronunciación y enlaces. Hay 11 lecciones más de gramática para Intermedio y Avanzado. Los textos son propios (`lecciones.js`).
+
+Los 51 enlaces son del British Council, gratuitos y sin registro para leer. Se abrieron uno por uno el 28 de diciembre de 2026. La pronunciación escrita con letras del español es solo una ayuda aproximada. **Falta que un adulto que sepa inglés revise las lecciones.**
