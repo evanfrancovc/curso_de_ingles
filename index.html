@@ -246,7 +246,7 @@ function authScreen(msg){
   go.disabled=false;
  }
  [email,pass].forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")submit()}));
- const form=el("div",{className:"authform"},email,pass,el("label",{className:"soft"},show," Mostrar contraseña"),go,status,el("p",{className:"soft",textContent:"Las cuentas las crea el administrador."}));
+ const form=el("div",{className:"authform"},email,pass,el("label",{className:"soft"},show," Mostrar contraseña"),go,status,el("p",{className:"soft",textContent:"Las cuentas las crea el administrador."}),el("p",{},el("a",{href:"/privacidad.html",textContent:"🔒 Privacidad: qué datos guardamos",style:"display:inline-block;padding:12px 0"})));
  app.replaceChildren(el("p",{},el("a",{href:"/",textContent:"← Todos los cursos"})),el("h1",{textContent:"Aventura en Inglés"}),
   el("p",{className:"soft",textContent:sb?"Entra con tu cuenta para guardar tu progreso en internet y seguirlo desde cualquier dispositivo.":"No se pudo cargar el servidor de cuentas, pero puedes jugar sin cuenta."}),
   ...(sb?[form]:[]),
