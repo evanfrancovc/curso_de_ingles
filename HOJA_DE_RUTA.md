@@ -18,16 +18,17 @@ Actualizada el 28 de diciembre de 2026, después de revisar el código. "👨" s
 
 | Fase | Estado |
 |---|---|
+| A1 | 🟡 Registro nuevo desactivado (lo hizo el papá). Falta la privacidad del correo en GitHub |
 | A2 | 🟡 "Salir" ya cierra solo ese dispositivo. Falta abrir la cuenta sin internet |
-| B1 | ✅ Tres tipos de cuenta (administrador, padre, alumno), con copia previa y prueba de dos familias |
-| B2 | 🟡 Entrada en la página principal. Probada con un servidor simulado |
-| B3 | 🟡 Inglés usa la sesión de cada alumno. Cada alumno tiene su propia cuenta, así que no hace falta mudar datos |
-| B4 | 🟡 Matemáticas guarda las rondas por alumno. Probada simulada |
-| B5 | 🟡 Zona de padres con avances. Probada simulada |
+| B1 | ✅ Tres tipos de cuenta (administrador, padre, alumno), probado con dos familias inventadas |
+| B2 | ✅ Cada hijo entra desde la página principal, probado de verdad |
+| B3 | 🟡 Los hijos ven su avance de siempre. Falta probar dos dispositivos a la vez |
+| B4 | 🟡 Falta jugar Matemáticas con los dos alumnos y verlo en otro dispositivo |
+| B5 | 🟡 El papá ve el avance de los dos. Falta confirmarlo en el celular |
 
-**Para dar B por terminada:** 👨 crear la cuenta del padre, nombrarla administradora, crear o unir las cuentas de los hijos, limitar el registro en Supabase y probar de verdad.
+Las copias de seguridad de la base de datos se borraron el 28 de diciembre, con aprobación del papá. Antes del próximo cambio hay que hacer copias nuevas.
 
-Las decisiones 4, 5 y 6 de abajo ya están tomadas: cuentas propias para los hijos, ligadas al padre.
+**Sigue:** la fase C1, el primer examen con certificado.
 
 ## 2. 👨 Decisiones que faltan
 
@@ -90,7 +91,6 @@ Se puede intercalar con B y C cuando apetezca cambiar de tema.
 
 - 👨 Recuperar la contraseña por correo. Necesita SMTP y probablemente un dominio, que cuesta dinero.
 - Cuentas propias para hijos que ya tengan la edad.
-- 👨 Borrar las tablas y copias antiguas cuando todo lleve semanas funcionando.
 
 ### Aprender mientras avanzamos
 
