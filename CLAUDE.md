@@ -4,8 +4,12 @@ Las reglas completas están en el `CLAUDE.md` del repositorio de la página prin
 
 ## Lo propio de este curso
 
-- Todo el juego está en `index.html`. `supabase.js` es una copia de la librería: no la edites.
+- El juego está en `index.html`. `frases.js` tiene las frases por tema y el camino sugerido de cada curso. `supabase.js` es una copia de la librería: no la edites.
 - El avance actual vive en `public.progress`, con `course = "ingles"`, y se copia en `localStorage` con el prefijo `aventura-en:`. No cambies su forma sin leer también los avances antiguos.
+- En `frases.js`, cada frase debe tener **un solo orden correcto** de palabras. No cambies el `id` de un tema: su mejor resultado se guarda en `best["tema:<id>"]`.
+- "Acertada" (`learned`) no es "aprendida" (caja 3 o más en `box`). No borres `learned`: guarda el avance antiguo.
+- Un tema sin `plan` no viene del plan de Bolivia; en la página dice "extra". Las fuentes están en `README.md`.
+- El curso del alumno se lee de `cuentas`. `curso` en el avance solo se llena si la persona elige otro.
 - `mergeSaves` junta dos avances. Si agregas un dato al avance, agrégalo también ahí y en `fresh()`.
 - Las fechas usan la hora local (`toLocaleDateString("en-CA")`), no `toISOString()`.
 - Las preguntas de este archivo son públicas: sirven para practicar, no para certificados.

@@ -27,6 +27,7 @@ details{margin-top:12px}summary{cursor:pointer}.mini{padding:2px 8px}
 .card input{width:100%}
 .prow{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.prow>button:first-child{flex:1;text-align:left}.psub{color:var(--soft);font-size:.85rem}
 .pform{display:flex;gap:8px}.pform .primary{width:auto;margin:0}
+select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;width:100%;margin:6px 0}
 input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;flex:1;min-width:0}
 .grad{border:3px solid var(--main)}
 .conf span{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear infinite;pointer-events:none}
@@ -53,6 +54,7 @@ a[href="/"]{display:inline-block;padding:12px 0}
 <body>
 <main id="app"></main>
 <script src="supabase.js"></script>
+<script src="frases.js"></script>
 <script>
 const parse=s=>s.split("|").map(x=>x.split("="));
 const WORDS={
@@ -68,6 +70,8 @@ const PHRASES={
  2:parse("I have never been to London=Nunca he estado en Londres|She was cooking when I arrived=Ella estaba cocinando cuando llegué|Can you help me with this=¿Puedes ayudarme con esto?|We are going to travel tomorrow=Vamos a viajar mañana|He does not work on Sundays=Él no trabaja los domingos|How much does this cost=¿Cuánto cuesta esto?|I used to play football=Yo solía jugar fútbol|There are many people here=Hay mucha gente aquí"),
  3:parse("If I had known I would have called=Si lo hubiera sabido, habría llamado|I am looking forward to seeing you=Tengo muchas ganas de verte|She has been working here since May=Ella trabaja aquí desde mayo|You should have told me earlier=Debiste decírmelo antes|The report must be finished by Friday=El informe debe estar terminado para el viernes|I would rather stay at home=Preferiría quedarme en casa|By next year I will have graduated=Para el próximo año me habré graduado")
 };
+TEMAS.forEach(t=>{t.p=t.f.map(x=>x.split("="));PHRASES[t.n].push(...t.p)});
+PHRASES[3].push(...FRASES_AVANZADO.map(x=>x.split("=")));
 const MODES={
  vocab:["📚 Vocabulario","Elige la traducción correcta"],
  listen:["🎧 Escucha","Oye la palabra y reconócela"],
@@ -95,6 +99,9 @@ function fillBoxes(){
  Object.keys(save.miss).filter(w=>DICT.has(w)&&!save.box[w]).forEach(w=>save.box[w]=[1,day(),""]);
  Object.keys(save.learned).filter(w=>DICT.has(w)&&!save.box[w]).forEach((w,i)=>save.box[w]=[1,day(Math.floor(i/REVIEW_MAX)),""]);
 }
+// "Acertada" (save.learned) = la acertaste alguna vez. "Aprendida" = llegó a la caja 3: la recordaste en días distintos.
+const aprendida=w=>{const c=(save.box||{})[w[0]];return !!c&&c[0]>=3};
+const acertada=w=>!!save.learned[w[0]];
 const dueWords=()=>Object.keys(save.box||{}).filter(w=>DICT.has(w)&&save.box[w][1]<=day()).sort((a,b)=>save.box[a][1].localeCompare(save.box[b][1]));
 function reviewCard(){
  fillBoxes();
@@ -126,7 +133,7 @@ function reviewNext(){
 }
 
 const app=document.getElementById("app");
-const fresh=()=>({gram:{},final:{best:0,passed:false},level:1,xp:0,best:{},miss:{},block:0,learned:{},passed:{},tpass:0,box:{}});
+const fresh=()=>({gram:{},final:{best:0,passed:false},level:1,xp:0,best:{},miss:{},block:0,learned:{},passed:{},tpass:0,box:{},curso:null});
 let save=fresh();
 // perfiles: cada jugador tiene su propio progreso
 let profiles={list:[],current:null};
@@ -159,6 +166,7 @@ function markPending(){dirty=true;if(!rd(pendKey(cloud.id)))wr(pendKey(cloud.id)
 function mergeSaves(local,remote){
  const a=Object.assign(fresh(),local),b=Object.assign(fresh(),remote),out=Object.assign({},b,a);
  const max=(x,y)=>Math.max(x||0,y||0);
+ out.curso=a.curso||b.curso;
  out.xp=max(a.xp,b.xp);out.tpass=max(a.tpass,b.tpass);
  out.learned=Object.assign({},b.learned,a.learned);out.miss=Object.assign({},b.miss,a.miss);out.passed=Object.assign({},b.passed,a.passed);
  out.best=Object.assign({},b.best);for(const k in a.best)out.best[k]=max(a.best[k],b.best[k]);
@@ -244,6 +252,16 @@ async function signIn(email,pass){
  if(error)throw error;
  await enterCloud(data.user);
 }
+// Curso que puso el papá en la cuenta del alumno. Si falla, se usa el último conocido.
+async function cursoDeCuenta(id){
+ const k="aventura-en:curso:"+id;
+ try{
+  const r=await sb.from("cuentas").select("rol,nivel").eq("id",id).maybeSingle();
+  if(r.error)throw r.error;
+  const c=r.data&&r.data.rol==="alumno"&&CURSOS[r.data.nivel]?r.data.nivel:null;
+  wr(k,c);return c;
+ }catch(e){return rd(k)}
+}
 async function enterCloud(user){
  app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),el("p",{className:"soft",textContent:"☁️ Cargando tu progreso…"}));
  try{
@@ -262,7 +280,8 @@ async function enterCloud(user){
   }
   const r2=await sb.from("progress").select("data,updated_at").eq("user_id",user.id).eq("course","ingles").maybeSingle();
   if(r2.error)throw r2.error;
-  cloud={id:user.id,nickname:nick};wr("aventura-en:modo","nube");
+  const nivel=await cursoDeCuenta(user.id);
+  cloud={id:user.id,nickname:nick,curso:nivel};wr("aventura-en:modo","nube");
   const has=r2.data&&r2.data.data&&Object.keys(r2.data.data).length>0;
   const cache=rd("aventura-en:nube:"+user.id);
   const hasCache=!!(cache&&Object.keys(cache).length),pend=rd(pendKey(user.id)),known=rd(syncKey(user.id));
@@ -416,6 +435,56 @@ function graduation(){
   btn("Volver al menú",menu,"primary"));
 }
 
+// ===== Camino sugerido por curso =====
+const TEMA_OK=5;
+const miCurso=()=>save.curso||(cloud&&cloud.curso)||null;
+const irA=(L,b)=>{save.level=L;if(b!==undefined)save.block=b;store()};
+// Un paso: título, avance, si está hecho y qué abre.
+function paso(id){
+ const [tipo,x]=id.split(":");
+ if(tipo==="pal"){
+  const top=x[0]==="t",pool=WORDS[x],need=Math.ceil(pool.length*.8),have=pool.filter(acertada).length;
+  return{t:top?"📚 Las 50 palabras más usadas":`📚 Palabras del nivel ${NAMES[x-1]}`,d:`acertadas ${Math.min(have,need)}/${need}`,ok:have>=need,abierto:top||levelOpen(+x),ir(){top?irA(4,+x.slice(1)):irA(+x);start("vocab")}};
+ }
+ if(tipo==="gram"){const g=(save.gram||{})[x]||{};return{t:`📖 Examen de gramática ${NAMES[x-1]}`,d:g.best?`mejor ${g.best}/${GRAMEX.n}`:"",ok:!!g.passed,abierto:levelOpen(+x),ir(){irA(+x);startGrammar(true)}}}
+ if(tipo==="ex")return{t:`📝 Examen del nivel ${NAMES[x-1]}`,d:"",ok:!!save.passed[x],abierto:levelOpen(+x),ir(){irA(+x);startExam()}};
+ const t=TEMAS.find(o=>o.id===id),n=save.best["tema:"+id]||0;
+ return{t:"🧩 "+t.t+(t.plan?"":" (extra)"),d:n?`mejor ${n}/${t.p.length}`:"",ok:n>=TEMA_OK,abierto:true,ir(){startTema(t)}};
+}
+function caminoCard(){
+ const c=miCurso(),card=el("div",{className:"card goal"});
+ const sel=el("select",{id:"curso"});
+ if(!c)sel.add(new Option("Elige tu curso",""));
+ for(const k in CURSOS)sel.add(new Option(CURSOS[k],k));
+ sel.value=c||"";
+ sel.onchange=()=>{save.curso=cloud&&sel.value===cloud.curso?null:sel.value;store();menu();document.getElementById("curso").focus()};
+ card.append(el("b",{textContent:"🧭 Tu camino"}),el("p",{},el("label",{className:"soft",htmlFor:"curso",textContent:"Mi curso:"})),sel);
+ if(!c){card.append(el("p",{className:"soft",textContent:"Elige tu curso y te digo por dónde empezar. Es una sugerencia: puedes jugar lo que quieras."}));return card}
+ const pasos=CAMINOS[c].map(paso),hechos=pasos.filter(p=>p.ok).length,sig=pasos.find(p=>!p.ok&&p.abierto);
+ card.append(el("p",{className:"soft",textContent:`${hechos} de ${pasos.length} pasos`}),bar(hechos,pasos.length));
+ if(sig)card.append(btn((hechos?"Sigue aquí: ":"Empieza aquí: ")+sig.t,sig.ir,"primary"));
+ else card.append(el("p",{textContent:"¡Terminaste tu camino! 🎉 Sigue con tu repaso diario o prueba otro curso."}));
+ const lista=el("div",{className:"plist"});
+ pasos.forEach((p,i)=>{const b=btn(`${p.ok?"✅":p.abierto?"○":"🔒"} ${i+1}. ${p.t}${p.d?" · "+p.d:""}`,p.ir);b.disabled=!p.abierto;lista.append(b)});
+ card.append(el("details",{},el("summary",{textContent:"Ver todos los pasos"}),lista,
+  el("p",{className:"soft",textContent:`Un tema de frases queda listo con ${TEMA_OK} aciertos de 6. Los temas siguen el plan de estudios de Bolivia; los que dicen "extra" se agregaron con el Marco Común Europeo.`})));
+ return card;
+}
+function startTema(t){
+ game={mode:"build",tema:t,i:0,score:0,right:0,streak:0,mistakes:[],items:shuffle(t.p)};
+ round();
+}
+function endTema(){
+ const t=game.tema,k="tema:"+t.id,n=game.right,ok=n>=TEMA_OK;
+ save.best[k]=Math.max(save.best[k]||0,n);store();
+ app.replaceChildren(el("h1",{textContent:"🧩 "+t.t}),el("div",{className:"card"+(ok?" ok":"")},
+  el("p",{className:"big",textContent:`${n} / ${t.p.length}`}),
+  el("p",{textContent:ok?"¡Paso completado! 🎉":`Necesitas ${TEMA_OK} aciertos para completar el paso. ¡Inténtalo otra vez!`}),
+  el("p",{className:"soft",textContent:`⭐ +${game.score} puntos`})));
+ if(game.mistakes.length)app.append(el("h2",{textContent:"Para repasar"}),...game.mistakes.map(m=>el("p",{textContent:`${m[0]} = ${m[1]}`})));
+ app.append(btn(ok?"Seguir mi camino":"Volver al menú",menu,"primary"),btn("Jugar otra vez",()=>startTema(t),"primary"));
+}
+
 function menu(){
  game=null;
  if(!levelOpen(save.level))save.level=1;
@@ -438,6 +507,7 @@ function menu(){
   ...(cloud?[btn("📥 Pegar avance viejo",importCodeScreen,"mini")]:[]),
   el("p",{className:"soft",textContent:`⭐ ${save.xp} puntos · Rango: ${save.xp<200?"Explorador":save.xp<800?"Viajero":save.xp<2000?"Aventurero":"Maestro"}`}),
   reviewCard(),
+  caminoCard(),
   goalCard(),
   ...(graduated()?[btn("🎓 ¡Te graduaste! Ver mi diploma",graduation,"primary")]:[]),
   el("h2",{textContent:"1. Elige tu nivel"}),lv,...(save.level===4?blocks():[]),el("h2",{textContent:save.level===4?"3. Elige un juego":"2. Elige un juego"}),g,...examSection(),...gramExamSection(),...finalSection());
@@ -446,14 +516,14 @@ function menu(){
 function blocks(){
  const g=el("div",{className:"blk"});
  for(let b=0;b<8;b++){
-  const known=WORDS["t"+b].filter(w=>save.learned[w[0]]).length;
+  const known=WORDS["t"+b].filter(aprendida).length;
   const x=btn(`${blockOpen(b)?(b<save.tpass?"✅ ":""):"🔒 "}${b*50+1}–${b*50+50} · ${known}/50`,()=>{save.block=b;store();menu()},save.block===b?"sel":"");
   x.setAttribute("aria-pressed",save.block===b);x.disabled=!blockOpen(b);g.append(x);
  }
- const total=TOP.filter(w=>save.learned[w[0]]).length;
+ const total=TOP.filter(aprendida).length,vistas=TOP.filter(acertada).length;
  const list=el("details",{},el("summary",{textContent:"Ver las 50 palabras de este bloque"}),
   ...WORDS["t"+save.block].map(w=>el("p",{},btn("🔊",()=>say(w[0]),"mini")," ",el("b",{textContent:w[0]})," = "+w[1])));
- return [el("h2",{textContent:"2. Elige un bloque"}),el("p",{className:"soft",textContent:`Has acertado ${total} de 400 palabras`}),g,list];
+ return [el("h2",{textContent:"2. Elige un bloque"}),el("p",{className:"soft",textContent:`Aprendidas: ${total} de 400 · Acertadas alguna vez: ${vistas}`}),g,list];
 }
 
 function examSection(){
@@ -569,7 +639,7 @@ function studyEnd(){
  const card=el("div",{className:"card"+(me.right===n?" ok":"")},
   el("p",{className:"big",textContent:`${me.right} / ${n}`}),
   el("p",{textContent:me.right===n?"¡Te las aprendiste todas! 🎉":"Repasa las que fallaste y vuelve a estudiarlas."}),
-  el("p",{className:"soft",textContent:`⭐ +${me.score} puntos · las que acertaste cuentan para tu meta de palabras`}));
+  el("p",{className:"soft",textContent:`⭐ +${me.score} puntos · las que acertaste vuelven en tu repaso; en la caja 3 cuentan para tu meta`}));
  app.replaceChildren(el("h1",{textContent:"¡Estudio terminado!"}),card);
  if(me.mistakes.length)app.append(el("h2",{textContent:"Para repasar"}),...me.mistakes.map(m=>el("p",{textContent:`${m[0]} = ${m[1]}`})));
  app.append(btn(`Estudiar ${STUDY.size} palabras más`,startStudy,"primary"),btn("Volver al menú",menu,"primary"));
@@ -638,20 +708,19 @@ function bar(have,need){
  return b;
 }
 function goalCard(){
- const row=(title,have,need,total)=>el("div",{className:"grow"},
+ const row=(title,have,need,total,vistas)=>el("div",{className:"grow"},
   el("p",{},el("b",{textContent:title})),
-  el("p",{className:"soft",textContent:`Aprende al menos ${need} de ${total} palabras. Llevas ${have}${have>=need?" ✅ ¡Meta cumplida!":` · te faltan ${need-have}`}`}),
+  el("p",{className:"soft",textContent:`Aprende al menos ${need} de ${total} palabras. Aprendidas: ${have}${have>=need?" ✅ ¡Meta cumplida!":` · te faltan ${need-have}`}. Acertadas alguna vez: ${vistas}.`}),
   bar(have,need));
  const pool=WORDS[pool400()],L=save.level;
- const known=w=>save.learned[w[0]]?1:0;
- const here=pool.reduce((s,w)=>s+known(w),0),needHere=Math.ceil(pool.length*.8);
+ const here=pool.filter(aprendida).length,needHere=Math.ceil(pool.length*.8);
  const label=L===4?`Bloque ${save.block*50+1}–${save.block*50+50}`:`Nivel ${NAMES[L-1]}`;
- const allHave=TOP.reduce((s,w)=>s+known(w),0),allNeed=Math.ceil(TOP.length*.8);
+ const allHave=TOP.filter(aprendida).length,allNeed=Math.ceil(TOP.length*.8);
  return el("div",{className:"card goal"},
   el("b",{textContent:"🎯 Tu meta de palabras"}),
-  el("p",{className:"soft",textContent:"Una palabra cuenta como aprendida cuando la aciertas en Vocabulario, Escucha, Escribir o Dictado. Con el 80 % de las palabras aprobarás los exámenes con tranquilidad."}),
-  row(label,here,needHere,pool.length),
-  row("Las 400 palabras más usadas",allHave,allNeed,TOP.length));
+  el("p",{className:"soft",textContent:"Una palabra cuenta como aprendida cuando llega a la caja 3 del repaso, es decir, cuando la recuerdas en días distintos. Si después la fallas, vuelve a la caja 1. Las que ya acertaste siguen guardadas: haz tu repaso de cada día para subirlas."}),
+  row(label,here,needHere,pool.length,pool.filter(acertada).length),
+  row("Las 400 palabras más usadas",allHave,allNeed,TOP.length,TOP.filter(acertada).length));
 }
 
 // ===== Prueba final (después de graduarte) =====
@@ -768,7 +837,7 @@ function start(mode){
 
 function header(){
  return el("div",{className:"top"},btn("← Menú",menu),
-  el("span",{textContent:game.mode==="gexam"?`📖 Examen de gramática · ${game.i+1}/${game.items.length}`:game.mode==="grammar"?`📖 Gramática · ${game.i+1}/${game.items.length} · ⭐ ${game.score}`:game.mode==="final"?`🏆 Prueba final · ${game.i+1}/${game.items.length}`:game.mode==="exam"?`📝 Examen · ${game.i+1}/${game.items.length}`:`${game.i+1}/${game.items.length} · ⭐ ${game.score} · 🔥 ${game.streak}`}));
+  el("span",{textContent:game.tema?`🧩 ${game.tema.t} · ${game.i+1}/${game.items.length} · ⭐ ${game.score}`:game.mode==="gexam"?`📖 Examen de gramática · ${game.i+1}/${game.items.length}`:game.mode==="grammar"?`📖 Gramática · ${game.i+1}/${game.items.length} · ⭐ ${game.score}`:game.mode==="final"?`🏆 Prueba final · ${game.i+1}/${game.items.length}`:game.mode==="exam"?`📝 Examen · ${game.i+1}/${game.items.length}`:`${game.i+1}/${game.items.length} · ⭐ ${game.score} · 🔥 ${game.streak}`}));
 }
 
 function answer(ok,item,card){
@@ -871,6 +940,7 @@ function memory(){
 }
 
 function end(msg){
+ if(game.tema)return endTema();
  const key=game.mode+pool400();
  const record=game.score>(save.best[key]||0);
  if(record)save.best[key]=game.score;
