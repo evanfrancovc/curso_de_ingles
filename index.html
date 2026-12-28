@@ -20,7 +20,7 @@ button:disabled{cursor:default}
 .lv{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 .blk{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
 details{margin-top:12px}summary{cursor:pointer}.mini{padding:2px 8px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.authform{display:grid;gap:10px}.authform input[type=checkbox]{width:auto}.plist button{display:block;width:100%;text-align:left;margin:6px 0}
+.authform{display:grid;gap:10px}.authform input[type=checkbox]{width:auto}.plist button{display:block;width:100%;text-align:left;margin:6px 0}
 .study-es{color:var(--main)}
 .card.goal{text-align:left}.goal p{margin:6px 0}.grow{margin-top:12px}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--main);transition:width .3s}
@@ -188,12 +188,10 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&cloud)clou
 const AUTH_ERR={
  invalid_credentials:"Correo o contraseña incorrectos.",
  email_not_confirmed:"Todavía no confirmaste tu correo. Revisa tu bandeja de entrada (y la carpeta de spam).",
- user_already_exists:"Ese correo ya tiene una cuenta. Prueba en «Entrar».",
  weak_password:"La contraseña es muy débil. Usa al menos 8 caracteres.",
  over_email_send_rate_limit:"Se enviaron demasiados correos. Espera un rato y vuelve a intentar.",
  over_request_rate_limit:"Demasiados intentos. Espera un momento.",
  email_address_invalid:"Ese correo no parece válido.",
- signup_disabled:"El registro está desactivado por ahora.",
  validation_failed:"Revisa los datos que escribiste."
 };
 function authMsg(e){
@@ -210,45 +208,34 @@ function playerBar(){
  }
  return el("div",{className:"top"},el("b",{textContent:"👤 "+profiles.current+" (sin cuenta)"}),btn("🔄 Cambiar de jugador",profileScreen));
 }
-function authScreen(msg,mode){
+function authScreen(msg){
  game=null;cloud=null;
- const up=mode==="up";
  const mk=(props,label)=>{const i=el("input",props);i.setAttribute("aria-label",label);return i};
- const nick=mk({type:"text",maxLength:20,autocomplete:"nickname",placeholder:"Tu apodo (2 a 20 letras)"},"Apodo");
- const email=mk({type:up?"email":"text",autocomplete:up?"email":"username",autocapitalize:"none",placeholder:up?"Correo de un adulto":"Usuario o correo"},"Correo");
- const pass=mk({type:"password",autocomplete:up?"new-password":"current-password",placeholder:up?"Contraseña (mínimo 8)":"Contraseña"},"Contraseña");
+ const email=mk({type:"text",autocomplete:"username",autocapitalize:"none",placeholder:"Usuario o correo"},"Correo");
+ const pass=mk({type:"password",autocomplete:"current-password",placeholder:"Contraseña"},"Contraseña");
  const status=el("p",{className:"soft",textContent:msg||""});status.setAttribute("role","status");
  const show=el("input",{type:"checkbox",id:"showpass"});show.addEventListener("change",()=>{pass.type=show.checked?"text":"password"});
- const go=btn(up?"Crear mi cuenta":"Entrar",submit,"primary");
+ const go=btn("Entrar",submit,"primary");
  async function submit(){
   if(!sb){status.textContent="No se pudo cargar el servidor de cuentas. Puedes jugar sin cuenta.";return}
   let em=email.value.trim().toLowerCase();
   // Los alumnos entran con su usuario, sin correo.
-  if(!up&&em&&!em.includes("@"))em+="@alumnos.escuela.invalid";
-  const pw=pass.value,nk=nick.value.trim().replace(/\s+/g," ");
-  if(up&&(nk.length<2||nk.length>20)){status.textContent="El apodo debe tener entre 2 y 20 letras.";return}
+  if(em&&!em.includes("@"))em+="@alumnos.escuela.invalid";
+  const pw=pass.value;
   if(!/^\S+@\S+\.\S+$/.test(em)){status.textContent="Escribe un correo válido.";return}
   if(pw.length<8){status.textContent="La contraseña debe tener al menos 8 caracteres.";return}
-  go.disabled=true;status.textContent=up?"Creando tu cuenta…":"Entrando…";
-  try{if(up)await signUp(em,pw,nk,status);else await signIn(em,pw)}
+  go.disabled=true;status.textContent="Entrando…";
+  try{await signIn(em,pw)}
   catch(e){status.textContent=authMsg(e)}
   go.disabled=false;
  }
- [nick,email,pass].forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")submit()}));
- const tabs=el("div",{className:"tabs"},btn("Entrar",()=>authScreen("","in"),up?"":"sel"),btn("Crear cuenta",()=>authScreen("","up"),up?"sel":""));
- const form=el("div",{className:"authform"},...(up?[nick]:[]),email,pass,el("label",{className:"soft"},show," Mostrar contraseña"),go,status);
+ [email,pass].forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")submit()}));
+ const form=el("div",{className:"authform"},email,pass,el("label",{className:"soft"},show," Mostrar contraseña"),go,status,el("p",{className:"soft",textContent:"Las cuentas las crea el administrador."}));
  app.replaceChildren(el("p",{},el("a",{href:"/",textContent:"← Todos los cursos"})),el("h1",{textContent:"Aventura en Inglés"}),
   el("p",{className:"soft",textContent:sb?"Entra con tu cuenta para guardar tu progreso en internet y seguirlo desde cualquier dispositivo.":"No se pudo cargar el servidor de cuentas, pero puedes jugar sin cuenta."}),
-  ...(sb?[tabs,form]:[]),
+  ...(sb?[form]:[]),
   el("h2",{textContent:"¿Sin cuenta?"}),
   btn("Jugar sin cuenta (solo en este dispositivo)",()=>profileScreen()));
-}
-async function signUp(email,pass,nick,status){
- const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{nickname:nick},emailRedirectTo:location.origin+location.pathname}});
- if(error)throw error;
- if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){status.textContent=AUTH_ERR.user_already_exists;return}
- if(data.session){await enterCloud(data.session.user);return}
- status.textContent="📧 Te enviamos un correo a "+email+". Ábrelo y toca el enlace para confirmar. Después vuelve aquí y entra.";
 }
 async function signIn(email,pass){
  const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
@@ -289,7 +276,7 @@ async function enterCloud(user){
   else if(hasCache){save=Object.assign(fresh(),cache);store();menu()}
   else if(profiles.list.length)importScreen();
   else{save=fresh();store();menu()}
- }catch(e){cloud=null;authScreen(authMsg(e),"in")}
+ }catch(e){cloud=null;authScreen(authMsg(e))}
 }
 function importScreen(){
  const list=el("div",{className:"plist"});
