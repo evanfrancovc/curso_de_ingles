@@ -70,7 +70,9 @@ const MODES={
  vocab:["📚 Vocabulario","Elige la traducción correcta"],
  listen:["🎧 Escucha","Oye la palabra y reconócela"],
  build:["🧩 Frases","Ordena las palabras"],
- memory:["🃏 Memoria","Une las parejas"]
+ memory:["🃏 Memoria","Une las parejas"],
+ write:["⌨️ Escribir","Lee en español y escribe en inglés"],
+ dictation:["📝 Dictado","Escucha y escribe la palabra"]
 };
 // ===== Repaso espaciado: 5 cajas =====
 // save.box[palabra] = [caja, día en que toca, día de la última respuesta]
@@ -655,7 +657,7 @@ function goalCard(){
  const allHave=TOP.reduce((s,w)=>s+known(w),0),allNeed=Math.ceil(TOP.length*.8);
  return el("div",{className:"card goal"},
   el("b",{textContent:"🎯 Tu meta de palabras"}),
-  el("p",{className:"soft",textContent:"Una palabra cuenta como aprendida cuando la aciertas en Vocabulario o Escucha. Con el 80 % de las palabras aprobarás los exámenes con tranquilidad."}),
+  el("p",{className:"soft",textContent:"Una palabra cuenta como aprendida cuando la aciertas en Vocabulario, Escucha, Escribir o Dictado. Con el 80 % de las palabras aprobarás los exámenes con tranquilidad."}),
   row(label,here,needHere,pool.length),
   row("Las 400 palabras más usadas",allHave,allNeed,TOP.length));
 }
@@ -716,6 +718,29 @@ function typed(item){
  app.replaceChildren(header(),el("div",{className:"card"},el("p",{className:"soft",textContent:"Escribe esta palabra en inglés:"}),el("p",{className:"big",textContent:item[1]})),inp,ok);
  inp.focus();
 }
+// Palabras que suenan igual: en el dictado valen todas.
+const SAME_SOUND=["to two too","there their","for four","by buy","know no","here hear","right write","see sea","one won","its it's","our hour","new knew","would wood","be bee","son sun","meet meat","week weak"].map(g=>g.split(" "));
+function spell(item){
+ const dictation=game.mode==="dictation",want=norm(item[0]);
+ const right=new Set([want]);
+ if(dictation)SAME_SOUND.filter(g=>g.includes(want)).forEach(g=>g.forEach(w=>right.add(w)));
+ else DICT.forEach(w=>{if(w[1].toLowerCase()===item[1].toLowerCase())right.add(norm(w[0]))});
+ const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"none",spellcheck:false,placeholder:"Escríbelo en inglés"});
+ inp.setAttribute("aria-label","Respuesta en inglés");inp.setAttribute("autocorrect","off");
+ let done=false;
+ const go=()=>{if(done||!inp.value.trim())return;done=true;inp.disabled=true;ok.disabled=true;answer(right.has(norm(inp.value)),item)};
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go()}});
+ const ok=btn("Comprobar",go,"primary");
+ const card=el("div",{className:"card"});
+ if(dictation){
+  card.append(el("p",{textContent:"Escribe la palabra que escuchas:"}),btn("🔊 Escuchar",()=>say(item[0])),btn("🐢 Lento",()=>say(item[0],.5)));
+  const hint=btn(canSpeak?"No oigo nada: ver en español":"Este navegador no tiene voz: ver en español",()=>{hint.textContent=item[1];hint.disabled=true});
+  card.append(el("p",{},hint));
+ }else card.append(el("p",{className:"soft",textContent:"Escribe en inglés:"}),el("p",{className:"big",textContent:item[1]}));
+ app.replaceChildren(header(),card,inp,ok);
+ inp.focus();
+ if(dictation)say(item[0]);
+}
 function endFinal(){
  const ok=game.right>=FIN.pass,first=!save.final.passed;
  const prev=save.final.best||0;
@@ -737,7 +762,10 @@ function start(mode){
  const L=pool400();
  game={mode,i:0,score:0,right:0,streak:0,mistakes:[]};
  if(mode==="memory")return memory();
- const pool=mode==="build"?PHRASES[L]:WORDS[L];
+ let pool=mode==="build"?PHRASES[L]:WORDS[L];
+ // Para escribir: solo palabras que tienen una respuesta clara.
+ if(mode==="write"){const clear=new Set(typedPool().map(w=>w[0]));const c=pool.filter(w=>clear.has(w[0]));if(c.length>=5)pool=c}
+ if(mode==="dictation")pool=pool.filter(w=>w[0].length>1);
  // las que fallaste antes salen primero
  const failed=shuffle(pool.filter(w=>save.miss[w[0]])).slice(0,3);
  const others=shuffle(pool.filter(w=>!failed.includes(w)));
@@ -779,6 +807,7 @@ function round(){
  if(game.mode==="final")return roundFinal();
  const item=game.items[game.i];
  if(game.mode==="build"||(game.mode==="exam"&&game.types[game.i]==="build"))return build(item);
+ if(game.mode==="write"||game.mode==="dictation")return spell(item);
  const listen=game.mode==="listen";
  const toEnglish=!listen&&Math.random()<.5;
  const side=toEnglish?0:1;
