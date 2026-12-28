@@ -16,11 +16,20 @@ Investigación hecha el 28 de diciembre de 2026. Los límites y las reglas de lo
 | 5 | Caligrafía v1 | ✅ Hecha |
 | 6 | Tabla por curso | ✅ Hecha (con copia de respaldo antes del cambio) |
 | 7 | Código común | ⬜ Pendiente |
-| 8 | Matemáticas v1 | ⬜ Pendiente (el repositorio ya existe) |
+| 8 | Matemáticas v1 | ✅ Hecha: enteros, 4 operaciones, fracciones y decimales, regla de tres y % |
 | 9 | Lenguaje v1 | ⬜ Pendiente (falta crear el repositorio) |
 | 10 | Escribir y dictado | ✅ Hecha |
 | 11 | Dos dispositivos | 🟡 Una parte: ya se juntan los avances hechos sin internet. Falta el caso de jugar en dos a la vez |
 | 12 | Recuperar contraseña | ⬜ Pendiente (👨 necesita SMTP) |
+
+**Niveles para todos los cursos:** desde 5.º de primaria hasta 2.º de secundaria. Los usuarios principales están en 6.º de primaria y 1.º de secundaria.
+
+**Pendiente por niveles**
+
+- Matemáticas: geometría, álgebra y ecuaciones.
+- Lenguaje: preparar contenido para los cuatro niveles.
+- Caligrafía e Inglés: revisar su contenido pensando en esos cuatro niveles.
+- Comparar los temas con lo que pida el colegio.
 
 **Por revisar**
 
