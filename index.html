@@ -175,7 +175,7 @@ async function cloudFlush(){
  if(!dirty&&!rd(pendKey(cloud.id)))return true;
  try{
   const id=cloud.id,sent=JSON.stringify(save),stamp=new Date().toISOString();
-  const {error}=await sb.from("progress").upsert({user_id:id,data:JSON.parse(sent),updated_at:stamp});
+  const {error}=await sb.from("progress").upsert({user_id:id,course:"ingles",data:JSON.parse(sent),updated_at:stamp},{onConflict:"user_id,course"});
   if(error)throw error;
   wr(syncKey(id),stamp);
   // Solo se borra la marca si no hubo cambios nuevos mientras se enviaba.
@@ -268,7 +268,7 @@ async function enterCloud(user){
     throw error;
    }
   }
-  const r2=await sb.from("progress").select("data,updated_at").eq("user_id",user.id).maybeSingle();
+  const r2=await sb.from("progress").select("data,updated_at").eq("user_id",user.id).eq("course","ingles").maybeSingle();
   if(r2.error)throw r2.error;
   cloud={id:user.id,nickname:nick};wr("aventura-en:modo","nube");
   const has=r2.data&&r2.data.data&&Object.keys(r2.data.data).length>0;
