@@ -1,6 +1,6 @@
 # Curso de Inglés: guía para agentes
 
-Las reglas completas están en el `CLAUDE.md` del repositorio de la página principal (`<usuario>.github.io`, del mismo dueño que este). **Léelo antes de cambiar algo.** La hoja de ruta está en `curso_de_ingles/HOJA_DE_RUTA.md`.
+Las reglas completas están en el `CLAUDE.md` del repositorio de la página principal (`<usuario>.github.io`, del mismo dueño que este). **Léelo antes de cambiar algo.** La hoja de ruta (`HOJA_DE_RUTA.md`) y el traspaso (`docs/TRASPASO.md`) están en ese mismo repositorio.
 
 ## Lo propio de este curso
 
@@ -9,7 +9,6 @@ Las reglas completas están en el `CLAUDE.md` del repositorio de la página prin
 - `mergeSaves` junta dos avances. Si agregas un dato al avance, agrégalo también ahí y en `fresh()`.
 - Las fechas usan la hora local (`toLocaleDateString("en-CA")`), no `toISOString()`.
 - Las preguntas de este archivo son públicas: sirven para practicar, no para certificados.
-- `HOJA_DE_RUTA.md` es la hoja de ruta de **todos** los cursos.
 
 ## Lo mínimo, si no puedes abrir las reglas completas
 
