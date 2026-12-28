@@ -81,7 +81,7 @@ const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){ret
 const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 profiles=Object.assign(profiles,rd("aventura-en-perfiles")||{});
 if(!profiles.list.length){const old=rd("aventura-en");if(old){profiles={list:["Jugador 1"],current:null};wr("aventura-en:Jugador 1",old)}}
-const store=()=>{if(cloud){wr("aventura-en:nube:"+cloud.id,save);cloudSave()}else{if(profiles.current)wr("aventura-en:"+profiles.current,save);wr("aventura-en-perfiles",profiles)}};
+const store=()=>{if(cloud){wr("aventura-en:nube:"+cloud.id,save);markPending();cloudSave()}else{if(profiles.current)wr("aventura-en:"+profiles.current,save);wr("aventura-en-perfiles",profiles)}};
 function loadProfile(name){cloud=null;wr("aventura-en:modo","local");profiles.current=name;save=Object.assign(fresh(),rd("aventura-en:"+name)||{});wr("aventura-en-perfiles",profiles);menu()}
 function addProfile(raw){
  const name=raw.trim().replace(/\s+/g," ").slice(0,20);
@@ -97,13 +97,37 @@ let sb=null;
 try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){sb=null}
 var cloud=null,cloudMsg="",cloudTimer=null;
 const setCloudMsg=m=>{cloudMsg=m;const s=document.getElementById("cloudstatus");if(s)s.textContent=m};
+// "Pendiente" = hay cambios en este dispositivo que todavía no llegaron a internet.
+// "Sync" = la hora de la última copia de internet que este dispositivo conoció.
+const pendKey=id=>"aventura-en:pend:"+id,syncKey=id=>"aventura-en:sync:"+id;
+let dirty=false;
+function markPending(){dirty=true;if(!rd(pendKey(cloud.id)))wr(pendKey(cloud.id),{base:rd(syncKey(cloud.id))})}
+// Junta dos avances sin perder logros de ninguno.
+function mergeSaves(local,remote){
+ const a=Object.assign(fresh(),local),b=Object.assign(fresh(),remote),out=Object.assign({},b,a);
+ const max=(x,y)=>Math.max(x||0,y||0);
+ out.xp=max(a.xp,b.xp);out.tpass=max(a.tpass,b.tpass);
+ out.learned=Object.assign({},b.learned,a.learned);out.miss=Object.assign({},b.miss,a.miss);out.passed=Object.assign({},b.passed,a.passed);
+ out.best=Object.assign({},b.best);for(const k in a.best)out.best[k]=max(a.best[k],b.best[k]);
+ const rec=(x,y)=>({best:max(x&&x.best,y&&y.best),passed:!!((x&&x.passed)||(y&&y.passed))});
+ out.final=rec(a.final,b.final);
+ out.gram={};for(const k in Object.assign({},b.gram,a.gram))out.gram[k]=rec(a.gram[k],b.gram[k]);
+ return out;
+}
 function cloudSave(){if(!cloud)return;clearTimeout(cloudTimer);setCloudMsg("☁️ Guardando…");cloudTimer=setTimeout(cloudFlush,1500)}
 async function cloudFlush(){
  clearTimeout(cloudTimer);
  if(!sb||!cloud)return true;
+ // Sin cambios nuevos no se envía nada: así una copia vieja no pisa una más nueva.
+ if(!dirty&&!rd(pendKey(cloud.id)))return true;
  try{
-  const {error}=await sb.from("progress").upsert({user_id:cloud.id,data:JSON.parse(JSON.stringify(save)),updated_at:new Date().toISOString()});
+  const id=cloud.id,sent=JSON.stringify(save),stamp=new Date().toISOString();
+  const {error}=await sb.from("progress").upsert({user_id:id,data:JSON.parse(sent),updated_at:stamp});
   if(error)throw error;
+  wr(syncKey(id),stamp);
+  // Solo se borra la marca si no hubo cambios nuevos mientras se enviaba.
+  if(JSON.stringify(save)===sent){dirty=false;try{localStorage.removeItem(pendKey(id))}catch(e){}}
+  else if(rd(pendKey(id)))wr(pendKey(id),{base:stamp});
   setCloudMsg("☁️ Guardado en tu cuenta");return true;
  }catch(e){setCloudMsg("⚠️ Sin conexión. Reintentando…");cloudTimer=setTimeout(cloudFlush,15000);return false}
 }
@@ -191,13 +215,22 @@ async function enterCloud(user){
     throw error;
    }
   }
-  const r2=await sb.from("progress").select("data").eq("user_id",user.id).maybeSingle();
+  const r2=await sb.from("progress").select("data,updated_at").eq("user_id",user.id).maybeSingle();
   if(r2.error)throw r2.error;
   cloud={id:user.id,nickname:nick};wr("aventura-en:modo","nube");
   const has=r2.data&&r2.data.data&&Object.keys(r2.data.data).length>0;
   const cache=rd("aventura-en:nube:"+user.id);
-  if(has){save=Object.assign(fresh(),r2.data.data);setCloudMsg("☁️ Guardado en tu cuenta");menu()}
-  else if(cache&&Object.keys(cache).length){save=Object.assign(fresh(),cache);store();menu()}
+  const hasCache=!!(cache&&Object.keys(cache).length),pend=rd(pendKey(user.id)),known=rd(syncKey(user.id));
+  const stamp=r2.data?r2.data.updated_at:null;
+  // Copias hechas antes de este arreglo no tienen marcas: se rescatan si traen más puntos.
+  const rescue=has&&hasCache&&!pend&&!known&&(cache.xp||0)>(r2.data.data.xp||0);
+  if(has&&hasCache&&(pend||rescue)){
+   // Si nadie más guardó desde la última vez, lo del dispositivo es lo más nuevo. Si no, se juntan.
+   const same=pend&&pend.base&&Date.parse(pend.base)===Date.parse(stamp);
+   save=same?Object.assign(fresh(),cache):mergeSaves(cache,r2.data.data);store();menu();
+  }
+  else if(has){save=Object.assign(fresh(),r2.data.data);wr(syncKey(user.id),stamp);wr("aventura-en:nube:"+user.id,save);setCloudMsg("☁️ Guardado en tu cuenta");menu()}
+  else if(hasCache){save=Object.assign(fresh(),cache);store();menu()}
   else if(profiles.list.length)importScreen();
   else{save=fresh();store();menu()}
  }catch(e){cloud=null;authScreen(authMsg(e),"in")}
