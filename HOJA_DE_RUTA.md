@@ -4,6 +4,30 @@ Investigación hecha el 28 de diciembre de 2026. Los límites y las reglas de lo
 
 **Cómo leerla:** "👨" significa que ese paso lo hace o lo decide tu papá. No hay que hacer todo: cada fase sirve por sí sola.
 
+## 0. ✅ Estado al 28 de diciembre de 2026
+
+| # | Fase | Estado |
+|---|---|---|
+| 0 | 👨 Cuentas y reglas | ⏳ Pendiente de confirmar (sección 10) |
+| 1 | No perder avance | ✅ Hecha |
+| 2 | Cambiar el apodo | ✅ Hecha |
+| 3 | Repaso con 5 cajas | ✅ Hecha |
+| 4 | Página principal | ✅ Hecha |
+| 5 | Caligrafía v1 | ✅ Hecha |
+| 6 | Tabla por curso | ✅ Hecha (con copia de respaldo antes del cambio) |
+| 7 | Código común | ⬜ Pendiente |
+| 8 | Matemáticas v1 | ⬜ Pendiente (el repositorio ya existe) |
+| 9 | Lenguaje v1 | ⬜ Pendiente (falta crear el repositorio) |
+| 10 | Escribir y dictado | ✅ Hecha |
+| 11 | Dos dispositivos | 🟡 Una parte: ya se juntan los avances hechos sin internet. Falta el caso de jugar en dos a la vez |
+| 12 | Recuperar contraseña | ⬜ Pendiente (👨 necesita SMTP) |
+
+**Por revisar**
+
+- Las fases 6 y 10 se probaron con un Supabase simulado y pruebas en la base de datos. Falta probarlas jugando.
+- 👨 Borrar la copia de respaldo de las tablas cuando todo funcione bien unos días.
+- Las secciones 2 y 4 describen cómo estaba el proyecto **antes** de estos cambios. El cambio de tabla de la sección 4 ya se aplicó: no hay que ejecutarlo otra vez.
+
 ## 1. El plan en un minuto
 
 1. 👨 Resolver primero las cuentas y la edad (sección 7).
