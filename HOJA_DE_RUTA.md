@@ -28,7 +28,9 @@ Actualizada el 28 de diciembre de 2026, después de revisar el código. "👨" s
 
 Las copias de seguridad de la base de datos se borraron el 28 de diciembre, con aprobación del papá. Antes del próximo cambio hay que hacer copias nuevas.
 
-**Sigue:** la fase C1, el primer examen con certificado.
+**Fase C1:** 🟡 el examen de Matemáticas de 6.º de primaria ya está publicado (`examen.html`): el servidor inventa 20 preguntas, corrige y crea el certificado (aprueba con 14). Falta que un adulto revise un examen de ejemplo y que un alumno lo rinda de verdad. **Sigue:** C2, certificado para imprimir y zona de padres.
+
+Hay una copia de `profiles`, `progress` y `cuentas` en el esquema `respaldo`, hecha antes de crear las tablas de exámenes.
 
 ## 2. 👨 Decisiones que faltan
 
