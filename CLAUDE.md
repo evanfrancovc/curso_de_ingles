@@ -6,6 +6,8 @@ Las reglas completas están en el `CLAUDE.md` del repositorio de la página prin
 
 - El juego está en `index.html`. `frases.js` tiene las frases por tema y el camino sugerido de cada curso. `supabase.js` es una copia de la librería: no la edites.
 - El avance actual vive en `public.progress`, con `course = "ingles"`, y se copia en `localStorage` con el prefijo `aventura-en:`. No cambies su forma sin leer también los avances antiguos.
+- `lecciones.js` tiene una lección por tema (misma clave que el `id` del tema) y 11 de gramática (`g2-`, `g3-`). La lección se ve antes de practicar. Si agregas un tema, agrega su lección y su nombre en `REGLA`. Las lecciones están abiertas en todos los niveles.
+- Los enlaces van en `ENLACES`: solo gratuitos, aptos para menores y abiertos uno por uno antes de publicar.
 - En `frases.js`, cada frase debe tener **un solo orden correcto** de palabras. No cambies el `id` de un tema: su mejor resultado se guarda en `best["tema:<id>"]`.
 - "Acertada" (`learned`) no es "aprendida" (caja 3 o más en `box`). No borres `learned`: guarda el avance antiguo.
 - Un tema sin `plan` no viene del plan de Bolivia; en la página dice "extra". Las fuentes están en `README.md`.
