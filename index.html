@@ -215,14 +215,17 @@ function authScreen(msg,mode){
  const up=mode==="up";
  const mk=(props,label)=>{const i=el("input",props);i.setAttribute("aria-label",label);return i};
  const nick=mk({type:"text",maxLength:20,autocomplete:"nickname",placeholder:"Tu apodo (2 a 20 letras)"},"Apodo");
- const email=mk({type:"email",autocomplete:"email",placeholder:"Tu correo"},"Correo");
+ const email=mk({type:up?"email":"text",autocomplete:up?"email":"username",autocapitalize:"none",placeholder:up?"Correo de un adulto":"Usuario o correo"},"Correo");
  const pass=mk({type:"password",autocomplete:up?"new-password":"current-password",placeholder:up?"Contraseña (mínimo 8)":"Contraseña"},"Contraseña");
  const status=el("p",{className:"soft",textContent:msg||""});status.setAttribute("role","status");
  const show=el("input",{type:"checkbox",id:"showpass"});show.addEventListener("change",()=>{pass.type=show.checked?"text":"password"});
  const go=btn(up?"Crear mi cuenta":"Entrar",submit,"primary");
  async function submit(){
   if(!sb){status.textContent="No se pudo cargar el servidor de cuentas. Puedes jugar sin cuenta.";return}
-  const em=email.value.trim(),pw=pass.value,nk=nick.value.trim().replace(/\s+/g," ");
+  let em=email.value.trim().toLowerCase();
+  // Los alumnos entran con su usuario, sin correo.
+  if(!up&&em&&!em.includes("@"))em+="@alumnos.escuela.invalid";
+  const pw=pass.value,nk=nick.value.trim().replace(/\s+/g," ");
   if(up&&(nk.length<2||nk.length>20)){status.textContent="El apodo debe tener entre 2 y 20 letras.";return}
   if(!/^\S+@\S+\.\S+$/.test(em)){status.textContent="Escribe un correo válido.";return}
   if(pw.length<8){status.textContent="La contraseña debe tener al menos 8 caracteres.";return}
@@ -234,7 +237,7 @@ function authScreen(msg,mode){
  [nick,email,pass].forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")submit()}));
  const tabs=el("div",{className:"tabs"},btn("Entrar",()=>authScreen("","in"),up?"":"sel"),btn("Crear cuenta",()=>authScreen("","up"),up?"sel":""));
  const form=el("div",{className:"authform"},...(up?[nick]:[]),email,pass,el("label",{className:"soft"},show," Mostrar contraseña"),go,status);
- app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),
+ app.replaceChildren(el("p",{},el("a",{href:"/",textContent:"← Todos los cursos"})),el("h1",{textContent:"Aventura en Inglés"}),
   el("p",{className:"soft",textContent:sb?"Entra con tu cuenta para guardar tu progreso en internet y seguirlo desde cualquier dispositivo.":"No se pudo cargar el servidor de cuentas, pero puedes jugar sin cuenta."}),
   ...(sb?[tabs,form]:[]),
   el("h2",{textContent:"¿Sin cuenta?"}),
@@ -302,7 +305,7 @@ function importScreen(){
 }
 async function logout(){
  if(!(await cloudFlush())){setCloudMsg("⚠️ No pude guardar tu progreso. Revisa tu internet y vuelve a intentar salir.");return}
- try{await sb.auth.signOut()}catch(e){}
+ try{await sb.auth.signOut({scope:"local"})}catch(e){}
  cloud=null;save=fresh();setCloudMsg("");try{localStorage.removeItem("aventura-en:modo")}catch(e){}
  authScreen();
 }
@@ -441,7 +444,7 @@ function menu(){
  }
  {const sb=btn("",startStudy,"mode");sb.append(el("b",{textContent:"🧠 Estudio"}),el("span",{textContent:"Memoriza 10 segundos y responde"}));g.append(sb)}
  if(save.level<4){const gb=btn("",()=>startGrammar(false),"mode");gb.append(el("b",{textContent:"📖 Gramática"}),el("span",{textContent:"Completa frases y aprende la regla"}));g.append(gb)}
- app.replaceChildren(el("h1",{textContent:"Aventura en Inglés"}),
+ app.replaceChildren(el("p",{},el("a",{href:"/",textContent:"← Todos los cursos"})),el("h1",{textContent:"Aventura en Inglés"}),
   playerBar(),
   ...(cloud?[btn("📥 Pegar avance viejo",importCodeScreen,"mini")]:[]),
   el("p",{className:"soft",textContent:`⭐ ${save.xp} puntos · Rango: ${save.xp<200?"Explorador":save.xp<800?"Viajero":save.xp<2000?"Aventurero":"Maestro"}`}),

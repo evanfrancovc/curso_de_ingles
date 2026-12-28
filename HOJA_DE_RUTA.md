@@ -14,6 +14,21 @@ Actualizada el 28 de diciembre de 2026, después de revisar el código. "👨" s
 
 **Niveles para todos los cursos:** de 5.º de primaria a 2.º de secundaria. Prioridad: 6.º de primaria y 1.º de secundaria.
 
+### Avance de las cuentas (28 de diciembre)
+
+| Fase | Estado |
+|---|---|
+| A2 | 🟡 "Salir" ya cierra solo ese dispositivo. Falta abrir la cuenta sin internet |
+| B1 | ✅ Tres tipos de cuenta (administrador, padre, alumno), con copia previa y prueba de dos familias |
+| B2 | 🟡 Entrada en la página principal. Probada con un servidor simulado |
+| B3 | 🟡 Inglés usa la sesión de cada alumno. Cada alumno tiene su propia cuenta, así que no hace falta mudar datos |
+| B4 | 🟡 Matemáticas guarda las rondas por alumno. Probada simulada |
+| B5 | 🟡 Zona de padres con avances. Probada simulada |
+
+**Para dar B por terminada:** 👨 crear la cuenta del padre, nombrarla administradora, crear o unir las cuentas de los hijos, limitar el registro en Supabase y probar de verdad.
+
+Las decisiones 4, 5 y 6 de abajo ya están tomadas: cuentas propias para los hijos, ligadas al padre.
+
 ## 2. 👨 Decisiones que faltan
 
 | # | Decisión | Recomendación | Antes de |
