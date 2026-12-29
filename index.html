@@ -469,11 +469,15 @@ function caminoCard(){
  card.append(el("b",{textContent:"🧭 Tu camino"}),el("p",{},el("label",{className:"soft",htmlFor:"curso",textContent:"Mi curso:"})),sel);
  if(!c){card.append(el("p",{className:"soft",textContent:"Elige tu curso y te digo por dónde empezar. Es una sugerencia: puedes jugar lo que quieras."}));return card}
  const pasos=CAMINOS[c].map(paso),hechos=pasos.filter(p=>p.ok).length,sig=pasos.find(p=>!p.ok&&p.abierto);
- card.append(el("p",{className:"soft",textContent:`${hechos} de ${pasos.length} pasos`}),bar(hechos,pasos.length));
+ card.append(el("p",{className:"soft",textContent:`${hechos} de ${pasos.length} pasos practicados`}),bar(hechos,pasos.length));
  if(sig)card.append(btn((hechos?"Sigue aquí: ":"Empieza aquí: ")+sig.t,sig.ir,"primary"));
- else card.append(el("p",{textContent:"¡Terminaste tu camino! 🎉 Sigue con tu repaso diario o prueba otro curso."}));
+ else card.append(el("p",{textContent:"¡Terminaste tu camino! 🎉 Eso quiere decir que ya practicaste todo lo de tu curso. Ahora haz tu repaso de cada día para que tus palabras pasen a aprendidas."}));
  const lista=el("div",{className:"plist"});
  pasos.forEach((p,i)=>{const b=btn(`${p.ok?"✅":p.abierto?"○":"🔒"} ${i+1}. ${p.t}${p.d?" · "+p.d:""}`,p.ir);b.disabled=!p.abierto;lista.append(b)});
+ card.append(el("details",{},el("summary",{textContent:"¿Cómo funciona?"}),
+  el("p",{textContent:"Es una lista de temas, palabras y exámenes del juego, en el orden sugerido para tu curso. Cada paso se marca ✅ cuando lo logras una vez."}),
+  el("p",{textContent:"Un paso de palabras se marca al acertar el 80 % alguna vez. Para que una palabra sea \"aprendida\" hay que recordarla en tres días distintos: por eso puedes terminar el camino y tener todavía pocas palabras aprendidas."}),
+  el("p",{className:"soft",textContent:"Terminar el camino no da certificado: ese se gana en un examen aparte."})));
  card.append(el("details",{},el("summary",{textContent:"Ver todos los pasos"}),lista,
   el("p",{className:"soft",textContent:`Un tema de frases queda listo con ${TEMA_OK} aciertos de 6. Los temas siguen el plan de estudios de Bolivia; los que dicen "extra" se agregaron con el Marco Común Europeo.`})));
  return card;
