@@ -26,6 +26,12 @@ Eliges tu curso (o lo toma de tu cuenta) y la página dice por dónde empezar. L
 
 Una palabra está aprendida cuando llega a la caja 3 del repaso. Antes bastaba acertarla una vez; esas palabras siguen guardadas como "acertadas".
 
+La página reparte las palabras en cuatro grupos que suman el total: aprendidas (caja 3 o más), en camino (caja 2), acertadas (el resto de las acertadas) y por acertar.
+
+## Exámenes del juego y certificado
+
+Los exámenes de este juego, la graduación y la prueba final no dan certificado. El certificado sale de un examen aparte, en `examen.html` de la página principal, y no exige terminar el juego.
+
 ## Lecciones
 
 Cada uno de los 35 temas tiene su lección: explicación, cuadro, palabras con audio, ejemplos, errores comunes, pronunciación y enlaces. Hay 11 lecciones más de gramática para Intermedio y Avanzado. Los textos son propios (`lecciones.js`).
