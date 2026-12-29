@@ -24,6 +24,8 @@ details{margin-top:12px}summary{cursor:pointer}.mini{padding:2px 8px}
 .study-es{color:var(--main)}
 .card.goal{text-align:left}.goal p{margin:6px 0}.grow{margin-top:12px}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--main);transition:width .3s}
+.bar.partes{display:flex}.bar .ap{background:var(--ok)}.bar .ca{background:var(--main)}.bar .ac{background:var(--main);opacity:.4}
+.grupos{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.card.goal a{display:inline-block;padding:8px 0;color:var(--main)}
 .card input{width:100%}
 .prow{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.prow>button:first-child{flex:1;text-align:left}.psub{color:var(--soft);font-size:.85rem}
 .pform{display:flex;gap:8px}.pform .primary{width:auto;margin:0}
@@ -584,6 +586,7 @@ function menu(){
   caminoCard(),
   ...aprendeSection(),
   goalCard(),
+  certificadoCard(),
   ...(graduated()?[btn("🎓 ¡Te graduaste! Ver mi diploma",graduation,"primary")]:[]),
   el("h2",{textContent:"1. Elige tu nivel"}),lv,...(save.level===4?blocks():[]),el("h2",{textContent:save.level===4?"3. Elige un juego":"2. Elige un juego"}),g,...examSection(),...gramExamSection(),...finalSection());
 }
@@ -607,7 +610,7 @@ function examSection(){
  const what=t?`del bloque ${save.block*50+1}–${save.block*50+50}`:`del nivel ${NAMES[save.level-1]}`;
  const next=t?(save.block<7?"el siguiente bloque":""):(save.level<3?"el nivel "+NAMES[save.level]:"");
  return [el("h2",{textContent:"📝 Examen"}),
-  el("p",{className:"soft",textContent:`20 preguntas. Necesitas 16 aciertos para aprobar${done?" (ya lo aprobaste ✅)":next?" y desbloquear "+next:""}.`}),
+  el("p",{className:"soft",textContent:`Es para practicar: no da certificado. 20 preguntas. Necesitas 16 aciertos para aprobar${done?" (ya lo aprobaste ✅)":next?" y desbloquear "+next:""}.`}),
   btn("Hacer el examen "+what,startExam,"primary")];
 }
 
@@ -782,20 +785,43 @@ function bar(have,need){
  b.setAttribute("role","progressbar");b.setAttribute("aria-valuemin","0");b.setAttribute("aria-valuemax",need);b.setAttribute("aria-valuenow",Math.min(have,need));
  return b;
 }
+// Cada palabra está en un solo grupo, así los cuatro números suman el total.
+const grupo=w=>aprendida(w)?"ap":((save.box||{})[w[0]]||[])[0]===2?"ca":acertada(w)?"ac":"no";
+const GRUPOS=[["ap","✅ Aprendidas","las recordaste en tres días distintos (caja 3 o más)."],["ca","🌱 En camino","ya las recordaste otro día (caja 2). Falta una vez más."],["ac","⭐ Acertadas","las acertaste, pero falta recordarlas otro día."],["no","⚪ Por acertar","todavía no las has jugado o no las has acertado."]];
+// Qué días pueden llegar a la caja 3 las palabras que están en la caja 2.
+function proximas(){
+ const dias={},hoy=day();
+ Object.entries(save.box||{}).forEach(([w,c])=>{if(DICT.has(w)&&c[0]===2){const d=c[1]<hoy?hoy:c[1];dias[d]=(dias[d]||0)+1}});
+ const l=Object.keys(dias).sort().slice(0,2).map(d=>`${dias[d]} ${d===hoy?"hoy":"el "+new Date(d+"T12:00").toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long"})}`);
+ return l.length?`📅 Si las aciertas en tu repaso, pueden pasar a aprendidas: ${l.join(" y ")}.`:"📅 Todavía no hay palabras en camino. Haz tu repaso cada día para que suban.";
+}
 function goalCard(){
- const row=(title,have,need,total,vistas)=>el("div",{className:"grow"},
-  el("p",{},el("b",{textContent:title})),
-  el("p",{className:"soft",textContent:`Aprende al menos ${need} de ${total} palabras. Aprendidas: ${have}${have>=need?" ✅ ¡Meta cumplida!":` · te faltan ${need-have}`}. Acertadas alguna vez: ${vistas}.`}),
-  bar(have,need));
- const pool=WORDS[pool400()],L=save.level;
- const here=pool.filter(aprendida).length,needHere=Math.ceil(pool.length*.8);
- const label=L===4?`Bloque ${save.block*50+1}–${save.block*50+50}`:`Nivel ${NAMES[L-1]}`;
- const allHave=TOP.filter(aprendida).length,allNeed=Math.ceil(TOP.length*.8);
+ const row=(title,pool)=>{
+  const n={ap:0,ca:0,ac:0,no:0},need=Math.ceil(pool.length*.8);pool.forEach(w=>n[grupo(w)]++);
+  const b=el("div",{className:"bar partes",ariaHidden:"true"},...GRUPOS.slice(0,3).map(([k])=>{const x=el("i",{className:k});x.style.width=n[k]/pool.length*100+"%";return x}));
+  return el("div",{className:"grow"},el("p",{},el("b",{textContent:`${title} (${pool.length} palabras)`})),b,
+   el("ul",{className:"grupos"},...GRUPOS.map(([k,t])=>el("li",{textContent:`${t}: ${n[k]}`}))),
+   el("p",{className:"soft",textContent:`Meta: ${need} aprendidas. ${n.ap>=need?"¡Cumplida! ✅":`Te faltan ${need-n.ap}.`}`}));
+ };
+ const L=save.level;
  return el("div",{className:"card goal"},
-  el("b",{textContent:"🎯 Tu meta de palabras"}),
-  el("p",{className:"soft",textContent:"Una palabra cuenta como aprendida cuando llega a la caja 3 del repaso, es decir, cuando la recuerdas en días distintos. Si después la fallas, vuelve a la caja 1. Las que ya acertaste siguen guardadas: haz tu repaso de cada día para subirlas."}),
-  row(label,here,needHere,pool.length,pool.filter(acertada).length),
-  row("Las 400 palabras más usadas",allHave,allNeed,TOP.length,TOP.filter(acertada).length));
+  el("b",{textContent:"🎯 Tu avance con las palabras"}),
+  row(L===4?`Bloque ${save.block*50+1}–${save.block*50+50}`:`Nivel ${NAMES[L-1]}`,WORDS[pool400()]),
+  row("Las más usadas del inglés",TOP),
+  el("p",{textContent:proximas()}),
+  el("details",{},el("summary",{textContent:"¿Qué significa cada grupo?"}),
+   ...GRUPOS.map(([,t,d])=>el("p",{},el("b",{textContent:t+": "}),d)),
+   el("p",{className:"soft",textContent:"Acertar una palabra muchas veces el mismo día no la sube: tiene que ser otro día, cuando le toca repaso. Si la fallas, vuelve al comienzo. La meta es para ti: no hace falta para el certificado."})));
+}
+// ===== Qué da certificado y qué no =====
+function certificadoCard(){
+ return el("div",{className:"card goal"},el("b",{textContent:"🏅 ¿Cómo gano el certificado?"}),
+  el("p",{textContent:"Con un examen aparte, uno por cada nivel: básico, intermedio y avanzado. Son 15 preguntas en 25 minutos y apruebas con 11 aciertos. Tienes 3 intentos en 24 horas."}),
+  el("p",{},el("a",{href:"/examen.html?curso=ingles",textContent:"Ir a los exámenes con certificado →"})),
+  el("details",{},el("summary",{textContent:"¿Y los exámenes de este juego?"}),
+   el("p",{},el("b",{textContent:"📝 Exámenes de nivel, de bloque y de gramática: "}),"son para practicar. Los de nivel y de bloque abren lo que sigue. No dan certificado."),
+   el("p",{},el("b",{textContent:"🎓 Graduación y 🏆 prueba final: "}),"son premios del juego por completar todo. Tampoco son el certificado."),
+   el("p",{},el("b",{textContent:"🏅 Certificado: "}),"lo corrige el servidor y lleva un código. Necesitas tu cuenta de alumno. Puedes rendirlo cuando quieras, sin terminar el juego, y tu papá o tu mamá escribe el nombre que aparece.")));
 }
 
 // ===== Prueba final (después de graduarte) =====
