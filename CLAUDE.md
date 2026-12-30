@@ -15,6 +15,7 @@ Las reglas completas están en el `CLAUDE.md` del repositorio de la página prin
 - `mergeSaves` junta dos avances. Si agregas un dato al avance, agrégalo también ahí y en `fresh()`.
 - Las fechas usan la hora local (`toLocaleDateString("en-CA")`), no `toISOString()`.
 - Las preguntas de este archivo son públicas: sirven para practicar, no para certificados.
+- `manual.html` es el manual para quien usa el curso (alumnos y papás); su estilo está en `comun/v1/manual.css` de la página principal. Si cambias un botón, una pantalla o una regla del curso, corrige también el manual. Cabe en dos hojas.
 
 ## Lo mínimo, si no puedes abrir las reglas completas
 
