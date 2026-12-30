@@ -56,6 +56,7 @@ a[href="/"]{display:inline-block;padding:12px 0}
 .fila{display:flex;gap:10px;align-items:center;margin:8px 0}.fila .mini{flex:none}
 .lec li{margin:8px 0}.lec ul{padding-left:20px}.mal{color:var(--bad)}.bien{color:var(--ok)}
 .lec a{display:inline-block;padding:8px 0;color:var(--main)}
+.barra-curso{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}.barra-curso a{display:inline-block;padding:12px 0}
 </style>
 </head>
 <body>
@@ -249,7 +250,7 @@ function authScreen(msg){
  }
  [email,pass].forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")submit()}));
  const form=el("div",{className:"authform"},email,pass,el("label",{className:"soft"},show," Mostrar contraseña"),go,status,el("p",{className:"soft",textContent:"Las cuentas las crea el administrador."}),el("p",{},el("a",{href:"/privacidad.html",textContent:"🔒 Privacidad: qué datos guardamos",style:"display:inline-block;padding:12px 0"})));
- app.replaceChildren(el("p",{},el("a",{href:"/",textContent:"← Todos los cursos"})),el("h1",{textContent:"Aventura en Inglés"}),
+ app.replaceChildren(el("p",{className:"barra-curso"},el("a",{href:"/",textContent:"← Todos los cursos"}),el("a",{href:"manual.html",textContent:"📘 Manual"})),el("h1",{textContent:"Aventura en Inglés"}),
   el("p",{className:"soft",textContent:sb?"Entra con tu cuenta para guardar tu progreso en internet y seguirlo desde cualquier dispositivo.":"No se pudo cargar el servidor de cuentas, pero puedes jugar sin cuenta."}),
   ...(sb?[form]:[]),
   el("h2",{textContent:"¿Sin cuenta?"}),
@@ -582,7 +583,7 @@ function menu(){
  }
  {const sb=btn("",startStudy,"mode");sb.append(el("b",{textContent:"🧠 Estudio"}),el("span",{textContent:"Memoriza 10 segundos y responde"}));g.append(sb)}
  if(save.level<4){const gb=btn("",()=>gramPantalla(false),"mode");gb.append(el("b",{textContent:"📖 Gramática"}),el("span",{textContent:"Completa frases y aprende la regla"}));g.append(gb)}
- app.replaceChildren(el("p",{},el("a",{href:"/",textContent:"← Todos los cursos"})),el("h1",{textContent:"Aventura en Inglés"}),
+ app.replaceChildren(el("p",{className:"barra-curso"},el("a",{href:"/",textContent:"← Todos los cursos"}),el("a",{href:"manual.html",textContent:"📘 Manual"})),el("h1",{textContent:"Aventura en Inglés"}),
   playerBar(),
   ...(cloud?[btn("📥 Pegar avance viejo",importCodeScreen,"mini")]:[]),
   el("p",{className:"soft",textContent:`⭐ ${save.xp} puntos · Rango: ${save.xp<200?"Explorador":save.xp<800?"Viajero":save.xp<2000?"Aventurero":"Maestro"}`}),
